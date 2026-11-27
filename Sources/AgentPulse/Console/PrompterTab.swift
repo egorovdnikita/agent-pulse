@@ -38,7 +38,7 @@ struct PrompterTab: View {
                     .promoTarget("prompter-editor")
                 if model.prompterDraft.isEmpty {
                     Text("Вставь текст или перетащи .txt и .md")
-                        .font(ConsoleStyle.font(14, .medium))
+                        .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))
                         .foregroundStyle(ConsoleStyle.caption)
                         .allowsHitTesting(false)
                 }
@@ -54,7 +54,7 @@ struct PrompterTab: View {
                     }
                 }
                 .frame(height: 26)
-                .padding(.top, 4)
+                .padding(.top, BoxTokens.Spacing.v4)
             }
         }
         .padding(ConsoleStyle.cardPadding)
@@ -71,9 +71,9 @@ struct PrompterTab: View {
     private var recent: some View {
         ConsoleCard {
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
+                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v10) {
                     ForEach(model.prompterLibrary.texts, id: \.self) { text in
-                        HStack(spacing: 8) {
+                        HStack(spacing: BoxTokens.Spacing.v8) {
                             Button {
                                 model.prompterDraft = text
                                 model.prompterRecentOpen = false
@@ -101,23 +101,23 @@ struct PrompterTab: View {
 
     private var running: some View {
         ConsoleCard {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {
                 Text(model.prompter.mode == .paused ? "Пауза" : model.prompterRehearsing ? "Репетиция фрагмента" : model.prompter.followsVoice ? "Идёт за голосом" : "Идёт текст")
-                    .font(ConsoleStyle.font(12, .semibold))
+                    .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold))
                     .foregroundStyle(model.prompter.mode == .paused ? ConsoleStyle.yellow : ConsoleStyle.green)
                 // Что сейчас и что дальше: панель у камеры видна не всегда.
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {
                     ForEach(0..<3, id: \.self) { row in
                         let index = model.prompterLine + row
                         Text(model.prompterLines.indices.contains(index) ? model.prompterLines[index].text : " ")
-                            .font(ConsoleStyle.font(14, .medium))
+                            .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))
                             .foregroundStyle(.white)
                             .opacity(PrompterLayout.lineOpacity(row: row))
                             .lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
-                VStack(spacing: 4) {
+                VStack(spacing: BoxTokens.Spacing.v4) {
                 ThinSlider(
                     value: model.prompter.position / Double(max(1, model.prompter.script.words.count)), range: 0...1, label: "Перемотка",
                     commitsOnEnd: true
@@ -136,25 +136,25 @@ struct PrompterTab: View {
     }
 
     private var controls: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 4) {
+        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {
+            HStack(spacing: BoxTokens.Spacing.v4) {
                 PrompterSmallButton(title: "−") { model.changePrompterSpeed(faster: false) }
                 Text(model.prompter.multiplierText)
-                    .font(ConsoleStyle.font(12, .medium).monospacedDigit())
+                    .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium).monospacedDigit())
                     .foregroundStyle(ConsoleStyle.caption)
                     .lineLimit(1)
                     .frame(maxWidth: .infinity)
                 PrompterSmallButton(title: "+") { model.changePrompterSpeed(faster: true) }
             }
-            HStack(spacing: 6) {
-                Text("За голосом").font(ConsoleStyle.font(12, .medium)).foregroundStyle(ConsoleStyle.caption).lineLimit(1)
+            HStack(spacing: BoxTokens.Spacing.v6) {
+                Text("За голосом").font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium)).foregroundStyle(ConsoleStyle.caption).lineLimit(1)
                 Spacer(minLength: 0)
                 Button { model.onPrompterVoiceToggle?(!model.prompter.followsVoice) } label: {
                     RoundedRectangle(cornerRadius: 9)
-                        .fill(model.prompter.followsVoice ? Color(hex: 0x1CB454) : ConsoleStyle.button)
+                        .fill(model.prompter.followsVoice ? ConsoleStyle.voiceFollow : ConsoleStyle.button)
                         .frame(width: 36, height: 18)
                         .overlay(alignment: model.prompter.followsVoice ? .trailing : .leading) {
-                            RoundedRectangle(cornerRadius: 7).fill(.white).frame(width: 20, height: 14).padding(2)
+                            RoundedRectangle(cornerRadius: 7).fill(.white).frame(width: 20, height: 14).padding(BoxTokens.Spacing.v2)
                         }
                 }.buttonStyle(ConsolePressStyle()).accessibilityLabel("За голосом")
             }
@@ -169,7 +169,7 @@ struct PrompterTab: View {
     @ViewBuilder
     private var actions: some View {
         if model.prompter.isActive {
-            HStack(spacing: 4) {
+            HStack(spacing: BoxTokens.Spacing.v4) {
                 PrompterSmallButton(title: model.prompter.mode == .paused ? "Дальше" : "Пауза", strong: true, wide: true) { model.togglePrompterPause() }
                 PrompterSmallButton(title: "Стоп", wide: true) { model.stopPrompter() }
                     .contextMenu { Button("К началу предложения · ⌃⌥⌫") { model.restartPrompterSentence() } }
@@ -177,9 +177,9 @@ struct PrompterTab: View {
         } else if model.prompterRecentOpen {
             PrompterSmallButton(title: "Назад", wide: true) { model.prompterRecentOpen = false }
         } else {
-            VStack(spacing: 8) {
+            VStack(spacing: BoxTokens.Spacing.v8) {
                 // Кнопки стоят на своих местах всегда: недоступная гаснет, а не исчезает.
-                HStack(spacing: 4) {
+                HStack(spacing: BoxTokens.Spacing.v4) {
                     PrompterSmallButton(title: "Вставить", wide: true) { model.pastePrompterText() }
                     PrompterSmallButton(title: "Недавние", wide: true) { model.prompterRecentOpen = true }
                         .disabled(model.prompterLibrary.texts.isEmpty)

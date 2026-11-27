@@ -10,7 +10,7 @@ struct TranslateTab: View {
     var body: some View {
         HStack(spacing: ConsoleStyle.splitGap) {
             ConsoleCard {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {
                     languageRow(source: true)
                     ZStack(alignment: .topLeading) {
                         PrompterEditor(text: Binding(get: { model.translateInput }, set: { model.typeTranslation($0) }), selectionActions: { source, range in
@@ -29,7 +29,7 @@ struct TranslateTab: View {
                             .promoTarget("translate-editor")
                         if model.translateInput.isEmpty {
                             Text("Введи или выдели его и нажми ⌃⌥T")
-                                .font(ConsoleStyle.font(14, .medium)).foregroundStyle(ConsoleStyle.caption).allowsHitTesting(false)
+                                .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium)).foregroundStyle(ConsoleStyle.caption).allowsHitTesting(false)
                         }
                     }.consoleScrollFade()
                     if !model.translateInput.isEmpty {
@@ -38,7 +38,7 @@ struct TranslateTab: View {
                 }
             }
             ConsoleCard {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {
                     languageRow(source: false)
                     output
                         .accessibilityActions {
@@ -64,13 +64,13 @@ struct TranslateTab: View {
             Button { model.flipTranslation() } label: {
                 ConsoleAsset(name: "swap-languages", width: 20, height: 20, tint: ConsoleStyle.text)
                     .frame(width: 24, height: 40)
-                    .background(ConsoleStyle.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .background(ConsoleStyle.card, in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v16, style: .continuous))
                     // Обводка макета идёт снаружи: внутренняя половина перекрыта заливкой кнопки.
                     .background {
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        RoundedRectangle(cornerRadius: BoxTokens.Radius.v16, style: .continuous)
                             .stroke(ConsoleStyle.surface, lineWidth: 6)
                     }
-                    .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .contentShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v16, style: .continuous))
             }
             .buttonStyle(ConsolePressStyle())
             .accessibilityLabel("Поменять языки")
@@ -91,9 +91,9 @@ struct TranslateTab: View {
         let selected = source ? model.translate.sourceLanguage : model.translate.targetLanguage
         let recent = source ? model.translate.recentSources : model.translate.recentTargets
         let codes: [String] = source && selected == nil ? ["auto"] + Array(recent.prefix(2)) : recent
-        return HStack(spacing: 8) {
+        return HStack(spacing: BoxTokens.Spacing.v8) {
             ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 4) {
+                HStack(spacing: BoxTokens.Spacing.v4) {
                     ForEach(codes, id: \.self) { code in
                         languageButton(code, source: source, selected: selected == code || (selected == nil && code == "auto"))
                     }
@@ -123,7 +123,7 @@ struct TranslateTab: View {
             }
             .menuStyle(.borderlessButton).menuIndicator(.hidden)
             .frame(width: 26, height: 26)
-            .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(hex: 0x737373).opacity(41.0 / 255), lineWidth: 1).allowsHitTesting(false))
+            .overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v12).strokeBorder(ConsoleStyle.controlBorder, lineWidth: 1).allowsHitTesting(false))
             .accessibilityLabel(source ? "Исходный язык" : "Язык перевода")
             .promoTarget(source ? "translate-source-menu" : "translate-target-menu")
         }.frame(height: 26)
@@ -136,11 +136,11 @@ struct TranslateTab: View {
     private func languageButton(_ code: String, source: Bool, selected: Bool) -> some View {
         Button { model.selectTranslationLanguage(code == "auto" ? nil : code, source: source) } label: {
             Text(code == "auto" ? "Определить язык" : TranslateDirection.languageTitle(code))
-                .font(ConsoleStyle.font(12, .semibold)).foregroundStyle(ConsoleStyle.text)
+                .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold)).foregroundStyle(ConsoleStyle.text)
                 // В Figma обводка входит в hug-размер: 8 pt поля + 1 pt рамки.
                 .fixedSize().padding(.horizontal, selected ? 8 : 9).frame(height: 26)
-                .background(selected ? Color(hex: 0x737373).opacity(61.0 / 255) : .clear, in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(selected ? .clear : Color(hex: 0x737373).opacity(41.0 / 255), lineWidth: 1))
+                .background(selected ? ConsoleStyle.selectedControl : .clear, in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v12))
+                .overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v12).strokeBorder(selected ? .clear : ConsoleStyle.controlBorder, lineWidth: 1))
         }.buttonStyle(ConsolePressStyle())
         .accessibilityAddTraits(selected ? .isSelected : [])
         .promoTarget("translate-" + (source ? "source-" : "target-") + code)
@@ -150,13 +150,13 @@ struct TranslateTab: View {
         switch model.translate.state {
         case .idle:
             Text("Перевод")
-                .font(ConsoleStyle.font(14, .medium))
+                .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))
                 .foregroundStyle(ConsoleStyle.caption)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         case .askToCopy: ConsoleEmpty(icon: "chat-round-dots", title: "Выделение не прочиталось", hint: TranslateModule.askToCopyHint)
         case .working: ConsoleEmpty(icon: "chat-round-dots", title: "Перевожу…")
         case .failed(let problem):
-            VStack(spacing: 4) {
+            VStack(spacing: BoxTokens.Spacing.v4) {
                 ConsoleEmpty(icon: "chat-round-dots", title: "Перевод не вышел", hint: problem)
                 if problem == ConsoleTranslator.needsLanguages {
                     PrompterSmallButton(title: "Скачать языки") { model.onOpenSettings?("Переводчик") }
@@ -164,7 +164,7 @@ struct TranslateTab: View {
             }
         case .done(_, let result):
             ScrollView {
-                Text(model.comparingTranslation ? model.translateInput : result).font(ConsoleStyle.font(14, .medium)).lineSpacing(1)
+                Text(model.comparingTranslation ? model.translateInput : result).font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium)).lineSpacing(1)
                     .foregroundStyle(ConsoleStyle.text).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }.consoleScrollFade()

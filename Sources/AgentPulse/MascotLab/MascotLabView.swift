@@ -32,13 +32,13 @@ struct MascotLabView: View {
     var body: some View {
         VStack(spacing: 0) {
             // Превью на светлом и тёмном фоне — маскот должен читаться на любых обоях.
-            HStack(spacing: 12) {
+            HStack(spacing: BoxTokens.Spacing.v12) {
                 MascotView(animator: model.animator, diameter: 48)
                     .frame(width: 120, height: 104)
-                    .background(Color(white: 0.93), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color(white: 0.93), in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v14, style: .continuous))
                 MascotView(animator: model.animator, diameter: 48)
                     .frame(width: 120, height: 104)
-                    .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v14, style: .continuous))
                 Group {
                     if let message = model.visibleMessage {
                         BubbleView(message: message, tailOnRight: false)
@@ -48,8 +48,8 @@ struct MascotLabView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 16)
+            .padding(.horizontal, BoxTokens.Spacing.v20)
+            .padding(.top, BoxTokens.Spacing.v16)
             .frame(maxWidth: .infinity)
 
             SettingsPage {
@@ -78,7 +78,7 @@ struct MascotLabView: View {
                         .font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)
                 }
                 SettingsBlock("Реакции вручную") {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 8)], spacing: 8) {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: BoxTokens.Spacing.v8)], spacing: BoxTokens.Spacing.v8) {
                         ForEach(MascotReaction.allCases, id: \.self) { reaction in
                             Button(reaction.rawValue) { model.playReaction(reaction) }
                                 .frame(maxWidth: .infinity)

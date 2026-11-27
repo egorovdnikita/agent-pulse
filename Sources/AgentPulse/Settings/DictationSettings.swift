@@ -14,7 +14,7 @@ struct DictationOptions: View {
     var body: some View {
         ModuleOption { ShortcutRow(title: "Держи и говори", keys: "⌃⌥D", busy: model.console.busyKeys.contains("dictation")) }
         ModuleOption {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {
                 ShortcutRow(title: "Исправить последнюю вставку", keys: "⌃⌥R", busy: model.console.busyKeys.contains("correction"))
                 Text("Зажми и скажи: «замени последнее слово на…». Нужен Универсальный доступ. Только последняя вставка, две минуты.")
                     .font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)
@@ -29,7 +29,7 @@ struct DictationOptions: View {
                 }
             }
         }
-        if let models = controller?.models { ModuleOption { VStack(alignment: .leading, spacing: 4) { modelRow(models) } } }
+        if let models = controller?.models { ModuleOption { VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) { modelRow(models) } } }
         AccessibilityOption(model: model, app: app)
         ModuleOption { DictationRulesEditor(model: model, app: app) }
         ModuleOption {
@@ -45,7 +45,7 @@ struct DictationOptions: View {
         }
         if let controller, !controller.history.entries.isEmpty {
             ModuleOption {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v6) {
                     ForEach(controller.history.entries.prefix(5)) { entry in
                         Text(entry.text).font(SettingsStyle.caption).textSelection(.enabled).lineLimit(3)
                     }
@@ -141,7 +141,7 @@ private struct DictationRulesEditor: View {
     private var rules: [DictationRule] { model.config.console.dictationRules }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v6) {
             Text("Словарь и правила замены")
             Text("Уже есть: диплой → deploy, пул реквест → pull request, коммит → commit, гитхаб → GitHub")
                 .font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)

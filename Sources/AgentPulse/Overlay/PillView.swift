@@ -63,7 +63,7 @@ struct PillView: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.95, anchor: anchor.isTop ? .top : .bottom)))
             }
         }
-        .padding(.horizontal, 8)
+        .padding(.horizontal, BoxTokens.Spacing.v8)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: anchor.isRight ? .trailing : .leading, vertical: anchor.isTop ? .top : .bottom))
         .frame(height: Self.mirrorSlot)
         .animation(.easeInOut(duration: 0.25), value: model.showMirror)

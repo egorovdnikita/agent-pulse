@@ -1,0 +1,2306 @@
+[
+  {
+    "file": "Sources/AgentPulse/App/AppDelegate.swift",
+    "code": "ConsoleStyle.registerFont()"
+  },
+  {
+    "file": "Sources/AgentPulse/App/AppDelegate.swift",
+    "code": "case .frame(let frame):"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v2) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": "HStack(spacing: 5) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".font(.system(size: 13, weight: .semibold, design: .rounded))"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".font(.system(size: 11, weight: .medium, design: .rounded))"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".foregroundStyle(.black.opacity(0.4))"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".font(.system(size: 12, weight: .medium, design: .rounded))"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".foregroundStyle(.black.opacity(0.6))"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".padding(.horizontal, BoxTokens.Spacing.v10)"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".padding(.vertical, 7)"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".padding(tailOnRight ? .trailing : .leading, Self.tailSize)"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".shadow(color: .black.opacity(0.25), radius: 4)"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".frame(maxWidth: Self.maxWidth, alignment: tailOnRight ? .trailing : .leading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".frame(width: Self.size + 2, height: Self.size + 2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".foregroundStyle(Color(hex: category.color))"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": ".frame(width: Self.size, height: Self.size)"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": "extension Color {"
+  },
+  {
+    "file": "Sources/AgentPulse/Bubble/BubbleView.swift",
+    "code": "var path = Path(roundedRect: body, cornerRadius: min(12, body.height / 2), style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleAssets.swift",
+    "code": "var tint: Color?"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleAssets.swift",
+    "code": ".frame(width: width, height: height)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleAssets.swift",
+    "code": "VStack(spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleAssets.swift",
+    "code": "Color.white"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleAssets.swift",
+    "code": ".frame(height: min(40, geometry.size.height / 3))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleHotKey.swift",
+    "code": "let hotKeyID = EventHotKeyID(signature: OSType(0x50554C53), id: id) // 'PULS'"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleModel.swift",
+    "code": "if signal.isAlert { director.raiseAlert(color: ConsoleLook.alertColor) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleModel.swift",
+    "code": "let figure = (ring.figure as NSString).size(withAttributes: [.font: ConsoleLook.figureFont]).width"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleModel.swift",
+    "code": "let width = (full as NSString).size(withAttributes: [.font: ConsoleLook.labelFont]).width"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleModel.swift",
+    "code": "static let alertColor: UInt32 = 0xFF453A"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleModel.swift",
+    "code": "@MainActor static let labelFont = ConsoleStyle.nsFont(13, .medium)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleModel.swift",
+    "code": "@MainActor static let figureFont = ConsoleStyle.nsFont(14, .medium)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsolePanel.swift",
+    "code": "backgroundColor = .clear"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static var noteFont: Font { font(BoxTokens.FontSize.v12, .medium).monospacedDigit() }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".resizable().frame(width: size, height: size).foregroundStyle(.white)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let green = BoxTokens.Palette.green500"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let yellow = BoxTokens.Palette.amber500"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let red = BoxTokens.Palette.red500"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let blue = BoxTokens.Palette.sky500"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let dropAccent = Color.white.opacity(0.7)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let text = BoxTokens.Dark.strong"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let surface = BoxTokens.Dark.page"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let subtle = BoxTokens.Dark.subtle"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let accent = Color(hex: 0x7279F5)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let selection = Color(hex: 0x373375)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let voiceFollow = Color(hex: 0x1CB454)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let controlBorder = BoxTokens.Palette.neutral500.opacity(41.0 / 255)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let selectedControl = BoxTokens.Palette.neutral500.opacity(61.0 / 255)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let caption = BoxTokens.Dark.muted"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let track = BoxTokens.Dark.layerSubtle"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let gaugeTrack = track"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let card = BoxTokens.Dark.raised"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let button = BoxTokens.Dark.neutralControl"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let edge = Color.white.opacity(0.07)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let inset = BoxTokens.Spacing.v8"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let cardRadius = BoxTokens.Radius.v20"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let surfaceRadius = BoxTokens.Radius.v24"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let cardPadding = BoxTokens.Spacing.v16"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let cardGap = BoxTokens.Spacing.v12"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let splitGap = BoxTokens.Spacing.v4"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let cardHeader = 22.0"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let gaugeSize = 120.0"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let gaugeLine = 6.0"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static let gaugeInset = 4.776"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static func font(_ size: Double, _ weight: Font.Weight = .regular) -> Font {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "return Font.custom(\"PulseSans-\" + name, fixedSize: size)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static func nsFont(_ size: Double, _ weight: NSFont.Weight = .regular) -> NSFont {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "return NSFont(name: \"PulseSans-\" + name, size: size) ?? .systemFont(ofSize: size, weight: weight)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static func registerFont() {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "static func color(_ zone: LimitZone) -> Color {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "let color: Color"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(height: BoxTokens.Size.v16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".padding(.horizontal, 9)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(height: 26)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".strokeBorder(BoxTokens.Palette.neutral500.opacity(41.0 / 255), lineWidth: 1))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".contentShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(width: size, height: size)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "arc(to: 1).stroke(ConsoleStyle.gaugeTrack, style: stroke)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "arc(to: used).stroke(ConsoleStyle.color(reading.zone), style: stroke)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".opacity(reading.stale ? 0.45 : 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "VStack(spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".foregroundStyle(reading == nil ? ConsoleStyle.caption : ConsoleStyle.text)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(height: BoxTokens.Size.v24)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".opacity(min(1, progress * 4))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(height: BoxTokens.Size.v16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(height: BoxTokens.Size.v16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".padding(.top, BoxTokens.Spacing.v12)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(width: ConsoleStyle.gaugeSize, height: ConsoleStyle.gaugeSize)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "private var stroke: StrokeStyle { StrokeStyle(lineWidth: ConsoleStyle.gaugeLine, lineCap: .round) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".inset(by: ConsoleStyle.gaugeInset)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".opacity(pressed ? 0.75 : 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v6) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(width: 22, height: 22)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "Text(title).font(ConsoleStyle.font(15, .medium)).foregroundStyle(.white)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".font(ConsoleStyle.font(11))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v2) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".font(ConsoleStyle.font(13, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".foregroundStyle(value == selected ? .white : ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(maxWidth: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(height: BoxTokens.Size.v24)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".background(value == selected ? ConsoleStyle.button : .clear, in: Capsule())"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".padding(BoxTokens.Spacing.v2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".background(ConsoleStyle.card, in: Capsule())"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "shadow(color: .black.opacity(0.45), radius: 12, y: 4)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "var padding = ConsoleStyle.cardPadding"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "var radius = ConsoleStyle.cardRadius"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".padding(padding)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: fills ? .infinity : nil, alignment: .topLeading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".background(ConsoleStyle.card, in: RoundedRectangle(cornerRadius: radius, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "Capsule().fill(ConsoleStyle.track)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "Capsule().fill(ConsoleStyle.accent).frame(width: max(4, space.size.width * share))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(height: 4)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(maxHeight: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": ".frame(height: BoxTokens.Size.v16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
+    "code": "let host = NSHostingView(rootView: view.frame(width: size.width, height: size.height).background(Color(white: 0.32)))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": "view.textColor = .white"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": "view.insertionPointColor = .white"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": "view.font = ConsoleStyle.nsFont(14, .medium)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": "var tint: Color?"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": "tint: (title == \"Старт\" || title == \"Продолжить\") ? Color(hex: 0xF35B5B) : (strong ? .black : ConsoleStyle.text))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": "if title.count != 1 { Text(title).font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium)).lineLimit(1) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": ".foregroundStyle(strong || tint != nil ? .black : ConsoleStyle.text)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": ".frame(width: title.count == 1 ? 40 : nil, height: 40)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": ".frame(maxWidth: wide ? .infinity : nil)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleTextControls.swift",
+    "code": ".background(tint ?? (strong ? Color.white : ConsoleStyle.button), in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v16))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: ConsoleLook.sideGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".opacity(min(1, p * 4))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "Circle().fill(ConsoleStyle.color(ring.zone)).frame(width: ConsoleLook.dot, height: ConsoleLook.dot)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".opacity(min(1, p * 3))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".opacity(ring.stale ? 0.45 : 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: DictationLook.barGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".fill(.white.opacity(listening ? 0.9 : 0.4))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: DictationLook.barWidth, height: max(DictationLook.barWidth, DictationLook.height * Double(levels[index])))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(maxWidth: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "let accent = model.dropTargeted ? ConsoleStyle.dropAccent : model.alert.map { Color(hex: $0.color) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: ConsoleLook.labelGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: 14, height: 14)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".opacity(ConsoleStyle.iconOpacity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: ConsoleLook.ringGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: ConsoleLook.ring, height: ConsoleLook.ring)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".clipShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v6, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: 16, height: 16).foregroundStyle(.white)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".font(Font(ConsoleLook.labelFont))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".font(Font(ConsoleLook.labelFont))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".foregroundStyle(.white.opacity(0.75))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(maxWidth: .infinity, alignment: .leading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v6) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: ConsoleLook.indicator, height: ConsoleLook.indicator)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".opacity(ConsoleStyle.iconOpacity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".padding(.horizontal, model.showsDot ? 0 : ConsoleLook.padding)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: model.capsuleWidth, height: model.capsuleHeight)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".background(ConsoleStyle.surface)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".overlay { if let accent { Capsule().strokeBorder(accent, lineWidth: 1.5) } }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "VStack(alignment: .leading, spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "Text(service.title).font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold)).foregroundStyle(ConsoleStyle.text).lineLimit(1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "ConsoleActionButton(title: \"Подключить\", color: ConsoleStyle.green) { model.onOpenSettings?(\"Лимиты\") }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "ConsoleAsset(name: \"refresh\", width: 16, height: 16, tint: ConsoleStyle.text)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(height: 24)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(height: readings.allSatisfy({ $0.reading == nil }) ? 26 : ConsoleStyle.cardHeader)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v12) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "LimitGauge(reading: item.reading, kind: item.kind, now: model.now).frame(maxWidth: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".textSelection(.enabled).font(.system(size: 13))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "}.padding(BoxTokens.Spacing.v16).frame(width: 320)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".foregroundStyle(title == \"Свежие\" ? ConsoleStyle.green : ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: ConsoleStyle.splitGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v12) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".foregroundStyle(model.tab == tab.id ? ConsoleStyle.text : ConsoleStyle.subtle)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(height: ConsoleLook.tabs)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "ConsoleAsset(name: \"settings\", width: 20, height: 20, tint: ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: ConsoleLook.tabs, height: ConsoleLook.tabs, alignment: .trailing)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "VStack(alignment: .leading, spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".padding(.horizontal, ConsoleStyle.inset + 8)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".padding(.top, BoxTokens.Spacing.v8)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(height: ConsoleLayout.pageHeight, alignment: .topLeading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".padding(.top, BoxTokens.Spacing.v4)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".opacity(model.contentShown ? 1 : 0)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".animation(ConsoleStyle.contentMotion(appearing: model.contentShown, reduced: reduce), value: model.contentShown)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".animation(ConsoleStyle.pageMotion(reduced: reduce), value: model.tab)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: ConsoleLayout.expandedWidth, height: ConsoleLayout.expandedHeight, alignment: .topLeading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "VStack(alignment: .leading, spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".padding(.horizontal, ConsoleStyle.inset)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "let radius = open ? ConsoleStyle.surfaceRadius : model.capsuleHeight / 2"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "shape.fill(ConsoleStyle.surface).frame(width: width, height: height)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "content.mask(alignment: alignment) { shape.frame(width: width, height: height) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(width: ConsoleLayout.expandedWidth, height: ConsoleLayout.expandedHeight, alignment: alignment)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".animation(model.director.quietChange ? nil : ConsoleStyle.panelMotion(opening: open, reduced: reduce), value: open)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "VStack(alignment: model.onLeft ? .leading : .trailing, spacing: model.expandedGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: model.onLeft ? .bottomLeading : .bottomTrailing)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".animation(model.director.quietChange ? nil : ConsoleStyle.motion(opening: true, reduced: reduce), value: model.capsuleWidth)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": "backgroundColor = .clear"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": "let frame = PrompterLayout.frame(screen: screen.frame, visible: screen.visibleFrame, notch: notch)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".font(ConsoleStyle.font(points, .semibold))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": "RoundedRectangle(cornerRadius: BoxTokens.Radius.v6, style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".fill(ConsoleStyle.green.opacity(0.35))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(width: spot.width + 8, height: PrompterLook.lineStep(points) - 2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": "let measure = { (text: String) in (text as NSString).size(withAttributes: [.font: PrompterLook.font(points)]).width }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".opacity(index < current ? 0 : PrompterLayout.lineOpacity(row: index - current))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v2) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(width: 15, height: 15)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(width: PrompterLook.controlsWidth, height: step)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(width: 16, height: 16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".foregroundStyle(ConsoleStyle.red)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(width: PrompterLook.controlsWidth, height: step)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".padding(.top, PrompterLook.topInset)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".padding(.leading, PrompterLook.controlsInset)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".opacity(model.prompter.mode == .paused ? 0.78 : 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(width: PrompterLayout.width, height: PrompterLayout.textHeight, alignment: .topLeading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium).monospacedDigit())"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".foregroundStyle(.white.opacity(0.85))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".padding(.horizontal, BoxTokens.Spacing.v10)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".padding(.vertical, BoxTokens.Spacing.v4)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".background(.white.opacity(0.08), in: Capsule())"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".padding(.trailing, BoxTokens.Spacing.v14)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".padding(.bottom, BoxTokens.Spacing.v10)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".padding(.top, model.prompterNotch)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(width: width, height: shown)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".opacity(reveal.contentShown ? 1 : 0)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".animation(ConsoleStyle.contentMotion(appearing: reveal.contentShown, reduced: reduce), value: reveal.contentShown)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".mask(alignment: .top) { shape.frame(width: width, height: shown) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": "if !notched { shape.strokeBorder(ConsoleStyle.edge, lineWidth: 1).frame(width: width, height: shown) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(width: PrompterLayout.width, height: height, alignment: .top)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".animation(ConsoleStyle.panelMotion(opening: open, reduced: reduce), value: open)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".padding([.horizontal, .bottom], Self.room)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterPanel.swift",
+    "code": "@MainActor static func font(_ points: Double) -> NSFont { ConsoleStyle.nsFont(points, .semibold) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "private let tabFont = ConsoleStyle.font(13, .medium)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "HStack(spacing: ConsoleStyle.cardGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "controls.frame(width: 176)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "VStack(spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "ConsoleActionButton(title: \"Очистить\", color: ConsoleStyle.red) { model.prompterDraft = \"\" }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "Text(estimate).font(ConsoleStyle.noteFont).foregroundStyle(ConsoleStyle.caption).frame(height: 16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".frame(height: 26)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".padding(.top, BoxTokens.Spacing.v4)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".padding(ConsoleStyle.cardPadding)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".background(ConsoleStyle.card, in: RoundedRectangle(cornerRadius: ConsoleStyle.cardRadius, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "RoundedRectangle(cornerRadius: ConsoleStyle.cardRadius, style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".strokeBorder(ConsoleStyle.red, lineWidth: 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".opacity(model.prompterInputInvalid ? 1 : 0)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v10) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".font(tabFont)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".frame(maxWidth: .infinity, alignment: .leading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "} label: { ConsoleStyle.symbol(\"close-circle\", 16).opacity(ConsoleStyle.iconOpacity) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".foregroundStyle(model.prompter.mode == .paused ? ConsoleStyle.yellow : ConsoleStyle.green)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".opacity(PrompterLayout.lineOpacity(row: row))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".frame(height: 16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".font(ConsoleStyle.noteFont)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium).monospacedDigit())"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".frame(maxWidth: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v6) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "Text(\"За голосом\").font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium)).foregroundStyle(ConsoleStyle.caption).lineLimit(1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "RoundedRectangle(cornerRadius: 9)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".fill(model.prompter.followsVoice ? ConsoleStyle.voiceFollow : ConsoleStyle.button)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".frame(width: 36, height: 18)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "RoundedRectangle(cornerRadius: 7).fill(.white).frame(width: 20, height: 14).padding(BoxTokens.Spacing.v2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "Text(problem).font(ConsoleStyle.font(11)).foregroundStyle(ConsoleStyle.orange).lineLimit(2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/PrompterTab.swift",
+    "code": ".opacity(model.prompterLibrary.texts.isEmpty ? 0.4 : 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "var color: Color {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "case .pdf: ConsoleStyle.red"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "case .presentation: ConsoleStyle.orange"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "case .document: ConsoleStyle.blue"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "case .spreadsheet: ConsoleStyle.green"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "case .archive, .image, .other: BoxTokens.Palette.neutral800"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous).strokeBorder(ConsoleStyle.selection, lineWidth: 2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "ConsoleStyle.symbol(\"close-circle\", 18)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".padding(BoxTokens.Spacing.v4)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".foregroundStyle(ConsoleStyle.text)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(width: Self.size, height: 28, alignment: .top)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(width: Self.size)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "GeometryReader { Color.clear.preference(key: ShelfFrames.self, value: [item.url: $0.frame(in: .named(ShelfTab.space))]) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".opacity(model.shelfFileStates[item.url]?.available == false ? 0.45 : 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous).fill(ConsoleStyle.tile)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(width: 56, height: 38)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.white.opacity(0.2), lineWidth: 1))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".fill(.white.opacity(0.92))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(width: 30, height: 38)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v10, .semibold))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".padding(.horizontal, BoxTokens.Spacing.v2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(height: 12)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".background(kind.color, in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v2))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(width: Self.size, height: 76)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v24) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium)).foregroundStyle(ConsoleStyle.text)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium)).foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".padding(ConsoleStyle.cardPadding)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v20).strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "RoundedRectangle(cornerRadius: ConsoleStyle.cardRadius, style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".strokeBorder(ConsoleStyle.dropAccent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "ConsoleActionButton(title: title, color: title == \"Добавить\" ? ConsoleStyle.green : ConsoleStyle.red, action: action)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.fileGap), count: 7), alignment: .leading, spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(maxWidth: .infinity, minHeight: 146, alignment: .topLeading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "Color.clear"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "RoundedRectangle(cornerRadius: BoxTokens.Radius.v4, style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".fill(.white.opacity(0.1))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v4, style: .continuous).strokeBorder(.white.opacity(0.5), lineWidth: 1))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(width: rubber.width, height: rubber.height)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "footer.frame(height: 26).padding(BoxTokens.Spacing.v8)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": "return HStack(alignment: .bottom, spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".font(ConsoleStyle.noteFont)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ShelfTab.swift",
+    "code": ".frame(height: 16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "HStack(spacing: ConsoleStyle.splitGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium)).foregroundStyle(ConsoleStyle.caption).allowsHitTesting(false)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "action(\"Очистить\", color: ConsoleStyle.red) { model.clearTranslation() }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".overlay { TranslationResultMenu(model: model).frame(maxWidth: .infinity, maxHeight: .infinity) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "action(model.translateCopied ? \"Скопировано\" : \"Скопировать\", color: ConsoleStyle.green) { model.copyTranslation(result) }"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "ConsoleAsset(name: \"swap-languages\", width: 20, height: 20, tint: ConsoleStyle.text)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".frame(width: 24, height: 40)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".background(ConsoleStyle.card, in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v16, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "RoundedRectangle(cornerRadius: BoxTokens.Radius.v16, style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".stroke(ConsoleStyle.surface, lineWidth: 6)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".contentShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v16, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "private func action(_ title: String, color: Color, perform: @escaping () -> Void) -> some View {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "}.frame(height: 26)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "return HStack(spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "LinearGradient(colors: [.clear, ConsoleStyle.card], startPoint: .leading, endPoint: .trailing)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".frame(width: 40).allowsHitTesting(false)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "ConsoleAsset(name: \"language-chevron\", width: 16, height: 16, tint: ConsoleStyle.text)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".frame(width: 26, height: 26)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v12).strokeBorder(ConsoleStyle.controlBorder, lineWidth: 1).allowsHitTesting(false))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "}.frame(height: 26)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold)).foregroundStyle(ConsoleStyle.text)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".fixedSize().padding(.horizontal, selected ? 8 : 9).frame(height: 26)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".background(selected ? ConsoleStyle.selectedControl : .clear, in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v12))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v12).strokeBorder(selected ? .clear : ConsoleStyle.controlBorder, lineWidth: 1))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "VStack(spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": "Text(model.comparingTranslation ? model.translateInput : result).font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium)).lineSpacing(1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".foregroundStyle(ConsoleStyle.text).textSelection(.enabled)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/TranslateTab.swift",
+    "code": ".frame(maxWidth: .infinity, alignment: .leading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/DesignSheet.swift",
+    "code": "let backgrounds: [NSColor] = [NSColor(white: 0.97, alpha: 1), NSColor(white: 0.55, alpha: 1), NSColor(white: 0.1, alpha: 1)]"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/DesignSheet.swift",
+    "code": "context.setFillColor(background.cgColor)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/DesignSheet.swift",
+    "code": "let content = HStack(spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/DesignSheet.swift",
+    "code": "ForEach([Color(white: 0.96), Color(white: 0.12)], id: \\.self) { background in"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/DesignSheet.swift",
+    "code": "VStack(alignment: .trailing, spacing: BoxTokens.Spacing.v10) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/DesignSheet.swift",
+    "code": ".padding(BoxTokens.Spacing.v16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/DesignSheet.swift",
+    "code": ".frame(width: BubbleView.maxWidth + 32)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "ovals[index].fillColor = NSColor.black.cgColor"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "stroke.fillColor = nil"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "stroke.strokeColor = NSColor.black.cgColor"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "zee.foregroundColor = NSColor.white.cgColor"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "zee.font = NSFont.systemFont(ofSize: 12, weight: .heavy).fontDescriptor.withDesign(.rounded)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": ".flatMap { NSFont(descriptor: $0, size: 12) } ?? NSFont.systemFont(ofSize: 12, weight: .heavy)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "zee.shadowColor = NSColor.black.cgColor"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "zee.shadowOpacity = 0.45"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "\"lineWidth\": NSNull(), \"frame\": NSNull(), \"transform\": NSNull(), \"contents\": NSNull(), \"shadowRadius\": NSNull(),"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "zee.shadowRadius = 2 * unit"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "let shadowRadius = radius + 9 * unit"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "dropShadow.frame = Self.circle(CGPoint(x: base.x, y: base.y + 2 * unit), shadowRadius)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "Self.falloff(dropShadow, color: NSColor.black, peak: skinned ? Self.palShadowPeak : 0.22, inner: shadowInner / shadowRadius, cache: &shadowKey)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "let tint = NSColor(red: 1, green: 1 - 0.05 * pose.glowWarmth, blue: 1 - 0.16 * pose.glowWarmth, alpha: 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "func shade(_ white: Double, cool: Double) -> CGColor {"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "NSColor("
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": ").cgColor"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "zee.shadowRadius = 2 * unit"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "_ layer: CAGradientLayer, color: NSColor, peak: Double, inner: Double, softness: Double = 3.2, cache: inout [Double]"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "let key = ((color.cgColor.components ?? []).map { Double($0) } + [peak, inner, softness]).map { ($0 * 200).rounded() }"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/MascotView.swift",
+    "code": "layer.colors = [color.withAlphaComponent(peak).cgColor] + fade.map { color.withAlphaComponent(peak * max(0, $0)).cgColor }"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": "snapshot(PanelPreview(model: model).padding(BoxTokens.Spacing.v8), scale: 4,"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": "snapshot(PanelPreview(model: model).padding(BoxTokens.Spacing.v8), scale: 4,"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": "snapshot(BubbleView(message: message, tailOnRight: true).padding(BoxTokens.Spacing.v12), scale: script.scale,"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": "snapshot(PanelPreview(model: model).environment(\\.promoGaugeReveal, reveal).frame(width: panel.width, height: panel.height)"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: ConsoleStyle.surfaceRadius).strokeBorder(ConsoleStyle.edge, lineWidth: 1)).clipShape(RoundedRectangle(cornerRadius: ConsoleStyle.surfaceRadius)).padding(BoxTokens.Spacing.v8),"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": "snapshot(CapsulePreview(model: model).environment(\\.promoGaugeReveal, reveal).clipShape(Capsule()).padding(BoxTokens.Spacing.v8),"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": "snapshot(CapsulePreview(model: model).clipShape(Capsule()).padding(BoxTokens.Spacing.v8), scale: scale, to: folder.appending(path: \"capsule.png\"))"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": ".background(.black, in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v20))"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v20).strokeBorder(ConsoleStyle.edge, lineWidth: 1)).clipShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v20)).padding(BoxTokens.Spacing.v8),"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": "snapshot(CapsulePreview(model: model).clipShape(Capsule()).padding(BoxTokens.Spacing.v8),"
+  },
+  {
+    "file": "Sources/AgentPulse/Mascot/PromoSheet.swift",
+    "code": "window.backgroundColor = .clear"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": "VStack(spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v12) {"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".frame(width: 120, height: 104)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".background(Color(white: 0.93), in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v14, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".frame(width: 120, height: 104)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v14, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": "Text(\"Облачко появится здесь\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".frame(maxWidth: .infinity, alignment: .leading)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".padding(.horizontal, BoxTokens.Spacing.v20)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".padding(.top, BoxTokens.Spacing.v16)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".frame(maxWidth: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": "LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: BoxTokens.Spacing.v8)], spacing: BoxTokens.Spacing.v8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/MascotLab/MascotLabView.swift",
+    "code": ".frame(maxWidth: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/MirrorView.swift",
+    "code": ".frame(maxWidth: Self.maxSize.width, maxHeight: Self.maxSize.height)"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/MirrorView.swift",
+    "code": ".clipShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v8, style: .continuous))"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/MirrorView.swift",
+    "code": ".overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v8, style: .continuous).strokeBorder(.white, lineWidth: 2))"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/MirrorView.swift",
+    "code": ".shadow(color: .black.opacity(0.3), radius: 6)"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/OverlayPanel.swift",
+    "code": "backgroundColor = .clear"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": "VStack(spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": ".frame(width: size.width, height: size.height)"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": "HStack(spacing: -Self.bubbleOverlap(diameter: diameter)) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": ".frame(height: Self.rowHeight(diameter: diameter))"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": ".padding(.horizontal, BoxTokens.Spacing.v8)"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: .infinity, alignment: Alignment(horizontal: anchor.isRight ? .trailing : .leading, vertical: anchor.isTop ? .top : .bottom))"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": ".frame(height: Self.mirrorSlot)"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": ".frame(width: BubbleView.maxWidth, alignment: tailOnRight ? .trailing : .leading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "if let models = controller?.models { ModuleOption { VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) { modelRow(models) } } }"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "Text(\"Только текст, 30 дней\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v6) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "Text(entry.text).font(SettingsStyle.caption).textSelection(.enabled).lineLimit(3)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "ProgressView(value: fraction).frame(width: 120)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "Text(\"Скачана\").foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "Text(problem).font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v6) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
+    "code": "Text(\"→\").foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "static let text = Color.primary"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "static let muted = Color.secondary"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "static let destructive = Color.red"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "static let track = Color(nsColor: .quaternaryLabelColor)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "static let body = Font.body"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "static let bodyMedium = Font.body.weight(.medium)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "static let caption = Font.caption"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "Text(footnote).font(.caption).foregroundStyle(.secondary)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "var on = ConsoleStyle.green"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "var off = ConsoleStyle.track"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": ".frame(width: 34, height: 20)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": ".shadow(color: .black.opacity(0.1), radius: 1, y: 1)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": ".frame(width: 16, height: 16)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": ".padding(2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "HStack(spacing: 8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "var tint: Color = Color(nsColor: .systemGray)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "HStack(alignment: .center, spacing: 10) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "VStack(alignment: .leading, spacing: 2) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": ".font(.subheadline)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "var tint: Color = Color(nsColor: .systemGray)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "let shape = RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": ".font(.system(size: size * 0.72, weight: .regular))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": ".frame(width: size, height: size)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": "shape.fill(LinearGradient(colors: [.white.opacity(0.28), .clear], startPoint: .top, endPoint: .bottom))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsStyle.swift",
+    "code": ".overlay(shape.strokeBorder(.white.opacity(0.22), lineWidth: 0.5))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "var tint: Color {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "case .general: Color(nsColor: .systemGray)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "case .character: Color(nsColor: .systemOrange)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "case .sources: Color(nsColor: .systemPurple)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "case .console: Color(nsColor: .systemBlue)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "case .news: Color(nsColor: .systemPink)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "case .lab: Color(nsColor: .systemGreen)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(maxWidth: .infinity, maxHeight: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "HStack(spacing: 5) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".safeAreaInset(edge: .top, spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".padding(.horizontal, 10)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".padding(.top, 53)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".padding(.bottom, 8)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(width: 220)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".safeAreaInset(edge: .top, spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "VStack(spacing: 0) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".font(.system(size: 15, weight: .bold))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".padding(.horizontal, 20)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".background(Color(nsColor: .windowBackgroundColor))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(minWidth: 720, minHeight: 480)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Image(nsImage: image).resizable().interpolation(.high).frame(width: 20, height: 20)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "HStack(spacing: 6) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".font(.system(size: 13, weight: .medium))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".font(.system(size: 13))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".padding(.horizontal, 9)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(height: 28)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "HStack(spacing: 8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(\"\\(Int(model.config.display.mascotSize)) pt\").monospacedDigit().foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(width: 44, alignment: .trailing)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(\"Добавляет раздел «Лаборатория»\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "HStack(spacing: 8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "HStack(spacing: 6) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(width: 60)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(width: 60)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "_ title: String, _ summary: String, icon: String, tint: Color, isOn: Bool, toggle: @escaping (Bool) -> Void,"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "card(\"Лимиты\", \"Сколько осталось у Claude и Codex\", icon: \"chart.pie\", tint: Color(nsColor: .systemGreen), isOn: settings.limits, toggle: { app.setLimitsEnabled($0) }) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "card(\"Суфлёр\", \"Текст под камерой\", icon: \"text.alignleft\", tint: Color(nsColor: .systemOrange), isOn: settings.prompter, toggle: { app.setPrompterEnabled($0) }) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(\"Спросит микрофон. Всё на этом Mac\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(\"В Zoom на macOS 15 и новее может быть виден\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "card(\"Файлы\", \"Полка для файлов под рукой\", icon: \"folder\", tint: Color(nsColor: .systemBlue), isOn: settings.shelf, toggle: { app.setShelfEnabled($0) }) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(\"Хранятся только ссылки, до удаления из Библиотеки\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "card(\"Диктовка\", \"Зажми клавишу, говори, отпусти\", icon: \"mic\", tint: Color(nsColor: .systemIndigo), isOn: settings.dictation, toggle: { app.setDictationEnabled($0) }) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "card(\"Перевод\", \"Выбранные языки на этом Mac\", icon: \"character.bubble\", tint: Color(nsColor: .systemTeal), isOn: settings.translator, toggle: { app.setTranslatorEnabled($0) }) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "HStack(spacing: 8) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "VStack(alignment: .leading, spacing: 2) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(status).font(.subheadline).foregroundStyle(.secondary)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(maxWidth: 240)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "VStack(alignment: .leading, spacing: 6) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(Self.now(model)).font(SettingsStyle.bodyMedium)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(today).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "MoodBars(mood: model.mood).padding(.top, 2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(\"Отпущенный маскот падает на «пол» с отскоками\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(\"Раскрывает Пульт. Может перестать работать с обновлением macOS\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "row(\"Бодрость\", mood.energy, ConsoleStyle.orange)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "row(\"Спокойствие\", 1 - mood.stress, Color(hex: 0x64D2FF))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "row(\"Радость\", mood.joy, Color(hex: 0xFF375F))"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "row(\"Общение\", mood.social, ConsoleStyle.blue)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".font(SettingsStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "private func row(_ title: String, _ value: Double, _ color: Color) -> some View {"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Text(title).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Capsule().fill(SettingsStyle.track)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".frame(width: 140, height: 6)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": "Capsule().fill(color).frame(width: 140 * min(max(value, 0.03), 1), height: 6)"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .claude: 0xD97757"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .figma: 0xA259FF"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .orca: 0x1C1C1E"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .chatgpt: 0x10A37F"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .news: 0x2F6BFF"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .newsIT: 0x3A3A3C"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .newsEconomy: 0x00875A"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .newsScience: 0x0B7285"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .newsArt: 0x8B5E3C"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .newsGames: 0xD9480F"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .newsSpace: 0x1B1F5E"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .battery: 0x2DBE5C"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .wellbeing: 0xFF3B30"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .network: 0x00A8C8"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .devices: 0x5E5CE6"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .day: 0xFF9500"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .holiday: 0xF2B200"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .together: 0xFF2D78"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .mood: 0xAF52DE"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Bubble/BubbleCategory.swift",
+    "code": "case .rest: 0x6E7B91"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Console/Limits.swift",
+    "code": "case .claude: 0xD97757"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Console/Limits.swift",
+    "code": "case .codex: 0x10A37F"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Console/Modules/DictationModule.swift",
+    "code": "public let accent: UInt32 = 0xFF375F"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Console/Modules/LimitsModule.swift",
+    "code": "public let accent: UInt32 = 0x34C759"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Console/Modules/PrompterModule.swift",
+    "code": "public let accent: UInt32 = 0x30B0C7"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Console/Modules/ShelfModule.swift",
+    "code": "public let accent: UInt32 = 0x5E5CE6"
+  },
+  {
+    "file": "Sources/AgentPulseCore/Console/Modules/TranslateModule.swift",
+    "code": "public let accent: UInt32 = 0x5E5CE6"
+  }
+]

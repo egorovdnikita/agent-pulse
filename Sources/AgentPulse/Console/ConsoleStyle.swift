@@ -5,47 +5,51 @@ import SwiftUI
 
 /// Токены обновлённого макета Пульта.
 enum ConsoleStyle {
-    static var noteFont: Font { font(12, .medium).monospacedDigit() }
+    static var noteFont: Font { font(BoxTokens.FontSize.v12, .medium).monospacedDigit() }
 
     @MainActor static func symbol(_ name: String, _ size: Double) -> some View {
         Image(nsImage: SolarIcons.image(name) ?? NSImage())
             .resizable().frame(width: size, height: size).foregroundStyle(.white)
     }
 
-    static let green = Color(hex: 0x22C55E)
-    static let yellow = Color(hex: 0xF59E0B)
-    static let red = Color(hex: 0xEF4444)
-    static let orange = Color(hex: 0xF59E0B)
-    static let blue = Color(hex: 0x0EA5E9)
+    static let green = BoxTokens.Palette.green500
+    static let yellow = BoxTokens.Palette.amber500
+    static let red = BoxTokens.Palette.red500
+    static let orange = yellow
+    static let blue = BoxTokens.Palette.sky500
     /// Акцент, когда над Пультом несут файл.
     static let dropAccent = Color.white.opacity(0.7)
 
-    static let text = Color(hex: 0xFAFAFA)
-    static let surface = Color(hex: 0x0A0A0A)
-    static let subtle = Color(hex: 0x737373)
+    static let text = BoxTokens.Dark.strong
+    static let surface = BoxTokens.Dark.page
+    static let subtle = BoxTokens.Dark.subtle
     static let accent = Color(hex: 0x7279F5)
     static let selection = Color(hex: 0x373375)
-    static let caption = Color(hex: 0xA3A3A3)
+    /// Локальные значения макета; см. docs/DESIGN_TOKENS.md.
+    static let voiceFollow = Color(hex: 0x1CB454)
+    static let controlBorder = BoxTokens.Palette.neutral500.opacity(41.0 / 255)
+    static let selectedControl = BoxTokens.Palette.neutral500.opacity(61.0 / 255)
+    static let caption = BoxTokens.Dark.muted
     /// Приглушённый значок: та же яркость, что у подписи.
     static let iconOpacity = 0x8C / 255.0
     /// Дорожки ползунков из макета.
-    static let track = Color(hex: 0x262626)
+    static let track = BoxTokens.Dark.layerSubtle
     /// Дорожка шкалы спокойнее: это фон, главное в шкале — дуга и число.
-    static let gaugeTrack = Color(hex: 0x262626)
-    static let card = Color(hex: 0x171717)
-    static let button = Color(hex: 0x737373).opacity(0.24)
+    static let gaugeTrack = track
+    static let card = BoxTokens.Dark.raised
+    static let button = BoxTokens.Dark.neutralControl
     /// Плитка файла.
     static let tile = card
     /// Край на тёмных обоях: у референса чёрное сливается со шторкой, Пульту сливаться не с чем.
     static let edge = Color.white.opacity(0.07)
 
     /// Отступ страницы от края панели и радиусы: внутренний и внешний концентричны.
-    static let inset = 8.0
-    static let cardRadius = 20.0
-    static let surfaceRadius = 24.0
-    static let cardPadding = 16.0
-    static let cardGap = 12.0
-    static let splitGap = 4.0
+    static let inset = BoxTokens.Spacing.v8
+    static let cardRadius = BoxTokens.Radius.v20
+    static let surfaceRadius = BoxTokens.Radius.v24
+    static let cardPadding = BoxTokens.Spacing.v16
+    static let cardGap = BoxTokens.Spacing.v12
+    static let splitGap = BoxTokens.Spacing.v4
     static let cardHeader = 22.0
 
     static let gaugeSize = 120.0
@@ -112,15 +116,15 @@ struct ConsoleActionButton: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(ConsoleStyle.font(12, .medium))
+                .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
                 .foregroundStyle(color)
                 .fixedSize()
-                .frame(height: 16)
+                .frame(height: BoxTokens.Size.v16)
                 .padding(.horizontal, 9)
                 .frame(height: 26)
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(Color(hex: 0x737373).opacity(41.0 / 255), lineWidth: 1))
-                .contentShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous)
+                    .strokeBorder(BoxTokens.Palette.neutral500.opacity(41.0 / 255), lineWidth: 1))
+                .contentShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous))
         }.buttonStyle(ConsolePressStyle())
     }
 }
@@ -165,28 +169,28 @@ struct LimitGauge: View {
                 arc(to: used).stroke(ConsoleStyle.color(reading.zone), style: stroke)
                     .opacity(reading.stale ? 0.45 : 1)
             }
-            VStack(spacing: 8) {
+            VStack(spacing: BoxTokens.Spacing.v8) {
                 VStack(spacing: 0) {
                     Text(reading.map { "\(Int((Double($0.usedPercent) * progress).rounded()))%" } ?? "—")
-                        .font(ConsoleStyle.font(20, .semibold))
+                        .font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold))
                         .foregroundStyle(reading == nil ? ConsoleStyle.caption : ConsoleStyle.text)
-                        .frame(height: 24)
+                        .frame(height: BoxTokens.Size.v24)
                         .opacity(min(1, progress * 4))
                         .offset(y: 6 * (1 - progress))
                         .scaleEffect(0.94 + 0.06 * progress)
                         .blur(radius: 2 * (1 - progress))
                     Text(kind.title)
-                        .font(ConsoleStyle.font(12, .medium))
+                        .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
                         .foregroundStyle(ConsoleStyle.caption)
-                        .frame(height: 16)
+                        .frame(height: BoxTokens.Size.v16)
                 }
                 Text(bottom)
-                    .font(ConsoleStyle.font(12, .medium))
+                    .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
                     .foregroundStyle(ConsoleStyle.caption)
                     .lineLimit(1)
-                    .frame(height: 16)
+                    .frame(height: BoxTokens.Size.v16)
             }
-            .padding(.top, 12)
+            .padding(.top, BoxTokens.Spacing.v12)
         }
         .frame(width: ConsoleStyle.gaugeSize, height: ConsoleStyle.gaugeSize)
         .accessibilityElement(children: .ignore)
@@ -244,7 +248,7 @@ struct ConsoleEmpty: View {
     var hint: String?
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: BoxTokens.Spacing.v6) {
             Image(nsImage: SolarIcons.image(icon) ?? NSImage())
                 .resizable()
                 .frame(width: 22, height: 22)
@@ -270,7 +274,7 @@ struct ConsoleSegments<Value: Hashable>: View {
     let select: (Value) -> Void
 
     var body: some View {
-        HStack(spacing: 2) {
+        HStack(spacing: BoxTokens.Spacing.v2) {
             ForEach(values, id: \.self) { value in
                 Button { select(value) } label: {
                     Text(title(value))
@@ -278,14 +282,14 @@ struct ConsoleSegments<Value: Hashable>: View {
                         .foregroundStyle(value == selected ? .white : ConsoleStyle.caption)
                         .lineLimit(1)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 24)
+                        .frame(height: BoxTokens.Size.v24)
                         .background(value == selected ? ConsoleStyle.button : .clear, in: Capsule())
                         .contentShape(Capsule())
                 }
                 .buttonStyle(ConsolePressStyle())
             }
         }
-        .padding(2)
+        .padding(BoxTokens.Spacing.v2)
         .background(ConsoleStyle.card, in: Capsule())
     }
 }
@@ -359,7 +363,7 @@ struct ThinSlider: View {
                     }
             )
         }
-        .frame(height: 16)
+        .frame(height: BoxTokens.Size.v16)
         .accessibilityElement()
         .accessibilityLabel(label)
         .accessibilityValue("\(Int(share * 100))%")

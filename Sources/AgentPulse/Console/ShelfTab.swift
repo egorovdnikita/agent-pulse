@@ -126,7 +126,7 @@ private extension ShelfFileKind {
         case .presentation: ConsoleStyle.orange
         case .document: ConsoleStyle.blue
         case .spreadsheet: ConsoleStyle.green
-        case .archive, .image, .other: Color(hex: 0x262626)
+        case .archive, .image, .other: BoxTokens.Palette.neutral800
         }
     }
 }
@@ -147,11 +147,11 @@ private struct ShelfTile: View {
     }
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: BoxTokens.Spacing.v4) {
             preview
                 .overlay {
                     if model.shelfSelection.contains(item.url) {
-                        RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ConsoleStyle.selection, lineWidth: 2)
+                        RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous).strokeBorder(ConsoleStyle.selection, lineWidth: 2)
                     }
                 }
                 .overlay {
@@ -169,13 +169,13 @@ private struct ShelfTile: View {
                             ConsoleStyle.symbol("close-circle", 18)
                         }
                         .buttonStyle(ConsolePressStyle())
-                        .padding(4)
+                        .padding(BoxTokens.Spacing.v4)
                         .accessibilityLabel("Убрать")
                         .promoTarget("remove-file-\(item.name)")
                     }
                 }
             Text(item.name)
-                .font(ConsoleStyle.font(12, .medium))
+                .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
                 .foregroundStyle(ConsoleStyle.text)
                 .multilineTextAlignment(.center)
                 .lineLimit(1)
@@ -212,7 +212,7 @@ private struct ShelfTile: View {
     private var preview: some View {
         let kind = ShelfFileKind(name: item.name)
         return ZStack {
-            RoundedRectangle(cornerRadius: 12, style: .continuous).fill(ConsoleStyle.tile)
+            RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous).fill(ConsoleStyle.tile)
             if kind == .image, let image = model.shelfPreviews[item.url] {
                 Image(nsImage: image)
                     .resizable()
@@ -227,11 +227,11 @@ private struct ShelfTile: View {
                     .overlay(alignment: .bottomLeading) {
                         if let badge = ShelfFileKind.badge(name: item.name) {
                             Text(badge)
-                                .font(ConsoleStyle.font(10, .semibold))
+                                .font(ConsoleStyle.font(BoxTokens.FontSize.v10, .semibold))
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 2)
+                                .padding(.horizontal, BoxTokens.Spacing.v2)
                                 .frame(height: 12)
-                                .background(kind.color, in: RoundedRectangle(cornerRadius: 2))
+                                .background(kind.color, in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v2))
                                 .fixedSize()
                                 .offset(x: -5, y: 7)
                         }
@@ -250,19 +250,19 @@ struct ShelfTab: View {
     var body: some View {
         Group {
             if model.shelf.items.isEmpty {
-                VStack(spacing: 24) {
+                VStack(spacing: BoxTokens.Spacing.v24) {
                     LibraryCharacter(skin: model.librarySkin, paused: !model.expanded)
                         .promoTarget("library-character")
-                    VStack(spacing: 8) {
+                    VStack(spacing: BoxTokens.Spacing.v8) {
                         Text("Перетащите сюда файлы, чтобы держать их под рукой")
-                            .font(ConsoleStyle.font(14, .medium)).foregroundStyle(ConsoleStyle.text)
+                            .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium)).foregroundStyle(ConsoleStyle.text)
                         Text("До 20 файлов. Хранятся до удаления из Библиотеки")
-                            .font(ConsoleStyle.font(12, .medium)).foregroundStyle(ConsoleStyle.caption)
+                            .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium)).foregroundStyle(ConsoleStyle.caption)
                     }
                 }
                 .padding(ConsoleStyle.cardPadding)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
+                .overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v20).strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
                 .contentShape(Rectangle()).onTapGesture { model.chooseFiles() }
             } else {
                 files
@@ -289,10 +289,10 @@ struct ShelfTab: View {
     }
 
     private var files: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {
             ScrollViewReader { proxy in
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.fileGap), count: 7), alignment: .leading, spacing: 8) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.fileGap), count: 7), alignment: .leading, spacing: BoxTokens.Spacing.v8) {
                     ForEach(model.shelf.displayItems) { ShelfTile(model: model, item: $0) }
                 }
                 .frame(maxWidth: .infinity, minHeight: 146, alignment: .topLeading)
@@ -315,9 +315,9 @@ struct ShelfTab: View {
                 }
                 .overlay(alignment: .topLeading) {
                     if let rubber = model.shelfRubber {
-                        RoundedRectangle(cornerRadius: 4, style: .continuous)
+                        RoundedRectangle(cornerRadius: BoxTokens.Radius.v4, style: .continuous)
                             .fill(.white.opacity(0.1))
-                            .overlay(RoundedRectangle(cornerRadius: 4, style: .continuous).strokeBorder(.white.opacity(0.5), lineWidth: 1))
+                            .overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v4, style: .continuous).strokeBorder(.white.opacity(0.5), lineWidth: 1))
                             .frame(width: rubber.width, height: rubber.height)
                             .offset(x: rubber.minX, y: rubber.minY)
                             .allowsHitTesting(false)
@@ -333,14 +333,14 @@ struct ShelfTab: View {
                 if let focused { proxy.scrollTo(focused) }
             }
             }
-            footer.frame(height: 26).padding(8)
+            footer.frame(height: 26).padding(BoxTokens.Spacing.v8)
                 .help("Начни печатать имя файла. Стрелки — выделение, пробел — просмотр, ⌘Z — отмена. Порядок и закрепление — в контекстном меню.")
         }
     }
 
     private var footer: some View {
         let selected = model.shelfSelection.count
-        return HStack(alignment: .bottom, spacing: 4) {
+        return HStack(alignment: .bottom, spacing: BoxTokens.Spacing.v4) {
             Text(selected > 0 ? "Выбрано \(selected). Потяни, чтобы забрать" : "Потяни файл, чтобы забрать")
                 .font(ConsoleStyle.noteFont)
                 .foregroundStyle(ConsoleStyle.caption)

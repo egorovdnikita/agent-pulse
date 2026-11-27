@@ -1,0 +1,20 @@
+{
+  "sources": {
+    "brand-color.txt": "1f9b27475428a8777d6c9a24180be04d4013afe015bb8a92af5815d241b8a9d4",
+    "brand-icon.txt": "f4ad7f1963ac6a7f3096cb5dc6dc6f7ca28e36beaba84f7d97be20e88690dd93",
+    "brand-rounding.txt": "6d171c958fb5ffcc271bab673e7b6dcc6797ceb49fd232379e44cc5edfa6e498",
+    "brand-type.txt": "619b617088a08bba9056bcb343b442617fc6eb6e2c9f61ffbdf3f59e31b066bb",
+    "prim-color.txt": "b89a01a6807064f4fab4ca8dd4f7d9a4051fea746dec660ae2f5da6e6af32f33",
+    "prim-rounding.txt": "99f4fe37f920f7b25b00f989b01a0c6806bee778386d28ef71dca45da61f9ea1",
+    "prim-size.txt": "5e95066a47958bc4c27ba186f5b1d248123c4c7f3b5210561e7e75d2a1c2b5fc",
+    "prim-spacing.txt": "ca0cee5db32a171c2c6643b387a00d959b08b906cfdebd3cca429d6911f93b90",
+    "prim-type.txt": "1fe7cf439e419ebc5b86a2466527650203b538ec382a7d31e5bfe9994a81d2ad",
+    "sys-appearance.txt": "3744c7125d9668cb8ff16b4bdbe072df904eae6a2c9ee326d80062285e8a9d68",
+    "sys-color.txt": "77da164112ae8976002906cd725e0ce9b22bd574ff914ffa32cc1ca839163bde",
+    "sys-responsive.txt": "1c028bd6dcf36d67480d6a7278dc98c533a7f272d3233237a64166851d2a54d8",
+    "sys-state.txt": "a5ff6896abc5d44d8da9b2bf283d16313821e4db04d5cc615517eb27f11c7adf",
+    "sys-status.txt": "fd3dd19cc203b7e1246997dfccb8cc30d5d51ee576df86e2d837f50f8453178b",
+    "sys-theme.txt": "a55d6a0872d34b8836b4dc185a357ff72b94ff42b44c2ed757557ab0dca7c94c"
+  },
+  "swiftSha256": "fb9c85a25ab6ce47062f94a978ce321aa3cf7b95c87d8ceffe421a0934842b49"
+}

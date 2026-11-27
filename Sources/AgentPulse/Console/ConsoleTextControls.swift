@@ -90,17 +90,17 @@ struct PrompterSmallButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: BoxTokens.Spacing.v4) {
                 if let icon = ["−": "minus", "+": "plus", "Старт": "play", "Продолжить": "play", "Пауза": "pause", "Стоп": "stop"][title] {
                     ConsoleAsset(name: icon, width: 16, height: 16,
                                  tint: (title == "Старт" || title == "Продолжить") ? Color(hex: 0xF35B5B) : (strong ? .black : ConsoleStyle.text))
                 }
-                if title.count != 1 { Text(title).font(ConsoleStyle.font(12, .medium)).lineLimit(1) }
+                if title.count != 1 { Text(title).font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium)).lineLimit(1) }
             }
             .foregroundStyle(strong || tint != nil ? .black : ConsoleStyle.text)
             .frame(width: title.count == 1 ? 40 : nil, height: 40)
             .frame(maxWidth: wide ? .infinity : nil)
-            .background(tint ?? (strong ? Color.white : ConsoleStyle.button), in: RoundedRectangle(cornerRadius: 16))
+            .background(tint ?? (strong ? Color.white : ConsoleStyle.button), in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v16))
             .contentShape(Rectangle())
         }
         .buttonStyle(ConsolePressStyle())

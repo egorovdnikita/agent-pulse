@@ -13,8 +13,8 @@ struct MirrorView: View {
             .aspectRatio(contentMode: .fit)
             .frame(maxWidth: Self.maxSize.width, maxHeight: Self.maxSize.height)
             .background(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(.white, lineWidth: 2))
+            .clipShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v8, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v8, style: .continuous).strokeBorder(.white, lineWidth: 2))
             .shadow(color: .black.opacity(0.3), radius: 6)
             .help(frame.node.isEmpty ? frame.file : "\(frame.file) · \(frame.node)")
     }

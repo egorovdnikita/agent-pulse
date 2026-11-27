@@ -12,7 +12,7 @@ struct BubbleView: View {
     let tailOnRight: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v2) {
             HStack(spacing: 5) {
                 CategoryIcon(category: message.category)
                 Text(message.title)
@@ -34,7 +34,7 @@ struct BubbleView: View {
                 .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, BoxTokens.Spacing.v10)
         .padding(.vertical, 7)
         .padding(tailOnRight ? .trailing : .leading, Self.tailSize)
         .background(

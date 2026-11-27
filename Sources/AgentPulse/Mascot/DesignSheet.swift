@@ -79,12 +79,12 @@ enum BubbleSheet {
     static func render(to url: URL) {
         let content = HStack(spacing: 0) {
             ForEach([Color(white: 0.96), Color(white: 0.12)], id: \.self) { background in
-                VStack(alignment: .trailing, spacing: 10) {
+                VStack(alignment: .trailing, spacing: BoxTokens.Spacing.v10) {
                     ForEach(Array(samples.enumerated()), id: \.offset) { _, message in
                         BubbleView(message: message, tailOnRight: true)
                     }
                 }
-                .padding(16)
+                .padding(BoxTokens.Spacing.v16)
                 .frame(width: BubbleView.maxWidth + 32)
                 .background(background)
             }

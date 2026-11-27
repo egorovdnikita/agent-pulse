@@ -112,7 +112,7 @@ private struct PrompterLineView: View {
             .fixedSize()
             .background(alignment: .leading) {
                 if let litWord, let spot = litSpot(litWord) {
-                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    RoundedRectangle(cornerRadius: BoxTokens.Radius.v6, style: .continuous)
                         .fill(ConsoleStyle.green.opacity(0.35))
                         .frame(width: spot.width + 8, height: PrompterLook.lineStep(points) - 2)
                         .offset(x: spot.start - 4)
@@ -167,7 +167,7 @@ struct PrompterView: View {
                     .offset(x: PrompterLook.textInset, y: PrompterLook.topInset + (Double(index) - scroll) * step)
             }
             // Кнопки стоят на месте, пока текст едет.
-            VStack(spacing: 2) {
+            VStack(spacing: BoxTokens.Spacing.v2) {
                 Button { model.togglePrompterPause() } label: {
                     Image(nsImage: SolarIcons.image(model.prompter.mode == .paused ? "play" : "pause") ?? NSImage())
                         .resizable()
@@ -201,13 +201,13 @@ struct PrompterView: View {
         .overlay(alignment: .bottomTrailing) {
             if let status = model.prompterStatus {
                 Text(status)
-                    .font(ConsoleStyle.font(12, .medium).monospacedDigit())
+                    .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium).monospacedDigit())
                     .foregroundStyle(.white.opacity(0.85))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, BoxTokens.Spacing.v10)
+                    .padding(.vertical, BoxTokens.Spacing.v4)
                     .background(.white.opacity(0.08), in: Capsule())
-                    .padding(.trailing, 14)
-                    .padding(.bottom, 10)
+                    .padding(.trailing, BoxTokens.Spacing.v14)
+                    .padding(.bottom, BoxTokens.Spacing.v10)
                     .promoTarget("top-status")
             }
         }

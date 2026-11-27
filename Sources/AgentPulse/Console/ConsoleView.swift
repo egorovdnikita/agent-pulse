@@ -30,7 +30,7 @@ private struct LimitSide: View {
                     .opacity(min(1, p * 4))
                     .offset(y: 3 * (1 - p))
             }
-                .font(ConsoleStyle.font(14, .medium))
+                .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))
                 .monospacedDigit()
                 .foregroundStyle(.white)
                 .lineLimit(1)
@@ -85,13 +85,13 @@ private struct CapsuleBody: View {
                 } else if let image = model.leaderImage {
                     Image(nsImage: image).resizable().scaledToFill()
                         .frame(width: ConsoleLook.ring, height: ConsoleLook.ring)
-                        .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+                        .clipShape(RoundedRectangle(cornerRadius: BoxTokens.Radius.v6, style: .continuous))
                 } else if let icon = capsule.icon {
                     Image(nsImage: SolarIcons.image(icon) ?? NSImage()).resizable()
                         .frame(width: 16, height: 16).foregroundStyle(.white)
                 }
                 if let text = model.capsuleText {
-                    HStack(spacing: 4) {
+                    HStack(spacing: BoxTokens.Spacing.v4) {
                         Text(text)
                             .font(Font(ConsoleLook.labelFont))
                             .foregroundStyle(.white)
@@ -110,7 +110,7 @@ private struct CapsuleBody: View {
                 }
                 if !model.indicators.isEmpty {
                     // Значки, а не цветные точки: точка рядом с числом уже значит зону лимита.
-                    HStack(spacing: 6) {
+                    HStack(spacing: BoxTokens.Spacing.v6) {
                         ForEach(model.indicators, id: \.self) { module in
                             Image(nsImage: SolarIcons.image(module.icon) ?? NSImage())
                                 .resizable()
@@ -153,15 +153,15 @@ private struct LimitCard: View {
         let readings = LimitWindowKind.allCases.map { (kind: $0, reading: model.limits.book.reading(service, $0, now: model.now)) }
         ConsoleCard {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 4) {
+                HStack(spacing: BoxTokens.Spacing.v4) {
                     ServiceMark(service: service, size: 17)
-                    Text(service.title).font(ConsoleStyle.font(16, .semibold)).foregroundStyle(ConsoleStyle.text).lineLimit(1)
+                    Text(service.title).font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold)).foregroundStyle(ConsoleStyle.text).lineLimit(1)
                     Spacer(minLength: 0)
                     if readings.allSatisfy({ $0.reading == nil }) {
                         ConsoleActionButton(title: "Подключить", color: ConsoleStyle.green) { model.onOpenSettings?("Лимиты") }
                             .promoTarget("connect-\(service.rawValue)")
                     } else {
-                        HStack(spacing: 8) {
+                        HStack(spacing: BoxTokens.Spacing.v8) {
                             chip(readings.map(\.reading)).help(model.limitRefreshProblems[service] ?? "Автообновление: раз в 5 минут, Claude при открытом Пульте — раз в минуту")
                             Button { model.onRefreshLimits?(service) } label: {
                                 ConsoleAsset(name: "refresh", width: 16, height: 16, tint: ConsoleStyle.text)
@@ -176,7 +176,7 @@ private struct LimitCard: View {
                 }
                 .frame(height: readings.allSatisfy({ $0.reading == nil }) ? 26 : ConsoleStyle.cardHeader)
                 Spacer(minLength: 0)
-                HStack(spacing: 12) {
+                HStack(spacing: BoxTokens.Spacing.v12) {
                     ForEach(readings, id: \.kind) { item in
                         LimitGauge(reading: item.reading, kind: item.kind, now: model.now).frame(maxWidth: .infinity)
                             .contentShape(Rectangle())
@@ -184,14 +184,14 @@ private struct LimitCard: View {
                             .help("Источник, время снимка и сброс лимита")
                             .accessibilityAction(named: "Подробнее о лимите") { explained.wrappedValue = item.kind }
                             .popover(isPresented: Binding(get: { explained.wrappedValue == item.kind }, set: { if !$0 { explained.wrappedValue = nil } })) {
-                                VStack(alignment: .leading, spacing: 12) {
+                                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {
                                     Text(LimitExplanation.text(service: service, kind: item.kind, book: model.limits.book, now: model.now))
                                         .textSelection(.enabled).font(.system(size: 13))
                                     Button("Скопировать сведения") {
                                         NSPasteboard.general.clearContents()
                                         NSPasteboard.general.setString(LimitExplanation.text(service: service, kind: item.kind, book: model.limits.book, now: model.now), forType: .string)
                                     }
-                                }.padding(16).frame(width: 320)
+                                }.padding(BoxTokens.Spacing.v16).frame(width: 320)
                             }
                     }
                 }
@@ -203,7 +203,7 @@ private struct LimitCard: View {
         let known = readings.compactMap { $0 }
         let title = known.isEmpty ? "Нет данных" : known.contains(where: \.stale) ? "Устарело" : "Свежие"
         return Text(title)
-            .font(ConsoleStyle.font(12, .semibold))
+            .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold))
             .foregroundStyle(title == "Свежие" ? ConsoleStyle.green : ConsoleStyle.caption)
             .lineLimit(1)
     }
@@ -224,12 +224,12 @@ private struct PageTabs: View {
     let model: ConsoleModel
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: BoxTokens.Spacing.v12) {
             ForEach(model.tabs, id: \.id) { tab in
                 Button { model.openPage(tab.id) } label: {
                     // Вес один: иначе при смене страницы соседние слова сдвигаются.
                     Text(tab.title)
-                        .font(ConsoleStyle.font(12, .medium))
+                        .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
                         .foregroundStyle(model.tab == tab.id ? ConsoleStyle.text : ConsoleStyle.subtle)
                         .lineLimit(1)
                         .fixedSize()
@@ -264,7 +264,7 @@ private struct ExpandedBody: View {
         VStack(alignment: .leading, spacing: 0) {
             PageTabs(model: model)
                 .padding(.horizontal, ConsoleStyle.inset + 8)
-                .padding(.top, 8)
+                .padding(.top, BoxTokens.Spacing.v8)
             ZStack(alignment: .topLeading) {
                 // Страница едет целиком: анимация не проваливается внутрь, иначе текст и подложка двигаются порознь.
                 page
@@ -274,7 +274,7 @@ private struct ExpandedBody: View {
                     .transition(pageTransition(reduced: reduce))
             }
             .frame(height: ConsoleLayout.pageHeight, alignment: .topLeading)
-            .padding(.top, 4)
+            .padding(.top, BoxTokens.Spacing.v4)
             .clipped()
         }
         .opacity(model.contentShown ? 1 : 0)
