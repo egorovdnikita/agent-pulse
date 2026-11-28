@@ -30,6 +30,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var claudeFetchedAt = Date.distantPast
     private var claudeFetching = false
     private var claudeAccountFingerprint: String?
+    private var claudeDesktopPrompted = false
+    private var claudeDesktopRetryAt = Date.distantPast
     private var codexTimer: Timer?
     private var codexFetchedAt = Date.distantPast
     private var networkRecovery = NetworkRecovery()
@@ -323,7 +325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         codexTimer = Timer.scheduledTimer(withTimeInterval: 5 * 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshCodex(force: true) }
         }
-        claudeTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+        claudeTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self else { return }
                 self.refreshClaude(frequent: self.model.console.expanded)
@@ -738,7 +740,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func refreshClaude(frequent: Bool, force: Bool = false) {
         let settings = model.config.console
         guard settings.enabled, settings.limits, model.statuslineInstalled, !claudeFetching else { return }
-        let account = ClaudeUsage.accountFingerprint()
+        if ClaudeDesktopUsage.isPresent() {
+            refreshClaudeDesktop(frequent: frequent, force: force)
+            return
+        }
+        let account = "cli:" + ClaudeUsage.accountFingerprint()
         let changed = claudeAccountFingerprint != account
         if changed {
             claudeAccountFingerprint = account
@@ -758,7 +764,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         Task { [weak self] in
             let snapshot = await ClaudeUsage.fetch(executable: executable)
             guard let self else { return }
-            guard ClaudeUsage.accountFingerprint() == account else {
+            guard !ClaudeDesktopUsage.isPresent(), "cli:" + ClaudeUsage.accountFingerprint() == account else {
                 self.claudeFetching = false
                 self.model.console.refreshingLimits.remove(.claude)
                 self.refreshClaude(frequent: true, force: true)
@@ -770,6 +776,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let problem = "Не удалось обновить: проверь вход в Claude Code или обнови CLI"
             self.model.console.limitRefreshProblems[.claude] = snapshot == nil ? problem : nil
             self.model.claudeStatus = snapshot == nil ? problem : "Обновляется автоматически"
+        }
+    }
+
+    /// Источник приложения имеет приоритет над отдельным входом CLI. При ошибке их не смешиваем.
+    private func refreshClaudeDesktop(frequent: Bool, force: Bool) {
+        let loginResult = Result { try ClaudeDesktopUsage.login() }
+        let login = try? loginResult.get()
+        let account = "desktop:" + (login?.fingerprint ?? "signed-out")
+        let changed = claudeAccountFingerprint != account
+        if changed {
+            claudeAccountFingerprint = account
+            claudeDesktopRetryAt = .distantPast
+            model.console.clearLimits(.claude)
+        }
+        guard let login else {
+            let problem: String
+            if case .failure(let failure as ClaudeDesktopUsage.Failure) = loginResult { problem = failure.message }
+            else { problem = "Войди в приложении Claude" }
+            model.claudeStatus = problem
+            model.console.limitRefreshProblems[.claude] = problem
+            return
+        }
+        guard force || Date() >= claudeDesktopRetryAt else { return }
+        guard force || changed || ClaudeUsage.shouldRefresh(lastAttempt: claudeFetchedAt, now: Date(), frequent: frequent, inFlight: claudeFetching) else { return }
+        claudeFetching = true
+        claudeFetchedAt = Date()
+        model.console.refreshingLimits.insert(.claude)
+        let allowPrompt = force || !claudeDesktopPrompted
+        claudeDesktopPrompted = true
+        Task { [weak self] in
+            let result = await ClaudeDesktopUsage.fetch(login: login, allowPrompt: allowPrompt)
+            guard let self else { return }
+            self.claudeFetching = false
+            self.model.console.refreshingLimits.remove(.claude)
+            guard (try? ClaudeDesktopUsage.login().fingerprint) == login.fingerprint else {
+                self.refreshClaude(frequent: true)
+                return
+            }
+            switch result {
+            case .success(let snapshot):
+                self.model.console.ingest(snapshot)
+                self.model.console.limits.book.save()
+                self.model.console.limitRefreshProblems[.claude] = nil
+                self.model.claudeStatus = "Приложение Claude · обновляется автоматически"
+                Logger(subsystem: "io.github.egorovdnikita.agentpulse", category: "limits").notice("Claude Desktop: лимиты обновлены")
+            case .failure(let failure):
+                if [.unauthorized, .identity, .signedOut, .expired].contains(failure) {
+                    self.model.console.clearLimits(.claude)
+                }
+                if failure == .rateLimited { self.claudeDesktopRetryAt = Date().addingTimeInterval(300) }
+                Logger(subsystem: "io.github.egorovdnikita.agentpulse", category: "limits").notice("Claude Desktop: \(failure.message, privacy: .public)")
+                self.model.claudeStatus = failure.message
+                self.model.console.limitRefreshProblems[.claude] = failure.message
+            }
         }
     }
 

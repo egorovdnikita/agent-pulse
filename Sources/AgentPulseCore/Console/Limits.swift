@@ -69,7 +69,7 @@ public struct LimitWindow: Codable, Sendable, Equatable {
 }
 
 public enum LimitSnapshotOrigin: String, Codable, Sendable {
-    case claudeStatusline, claudeUsage
+    case claudeStatusline, claudeUsage, claudeDesktop
 }
 
 public struct LimitSnapshot: Codable, Sendable, Equatable {

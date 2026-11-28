@@ -263,6 +263,9 @@ final class PulseModel {
                 case .signal(let signal):
                     await self.handleSignal(signal)
                 case .limits(let snapshot):
+                    // Старые CLI-сессии продолжают слать statusline после смены аккаунта в Claude.
+                    if snapshot.service == .claude, snapshot.origin != .claudeDesktop,
+                       ClaudeDesktopUsage.isPresent() { continue }
                     self.console.ingest(snapshot)
                     self.console.limits.book.save()
                 case .tick(let now):

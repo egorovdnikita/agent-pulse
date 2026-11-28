@@ -615,14 +615,14 @@ private struct SourcesSettings: View {
                     Button("Показать плагин") { app.revealFigmaPlugin() }
                 }
             }
-            SettingsBlock("Лимиты", footnote: "Используется вход в Claude Code. Автообновление раз в 5 минут, при открытом Пульте — раз в минуту.") {
+            SettingsBlock("Лимиты", footnote: "Используется текущий аккаунт приложения Claude; без него — вход Claude Code. Смена аккаунта определяется автоматически. Лимиты обновляются раз в 5 минут, при открытом Пульте — раз в минуту.") {
                 row("Claude", model.statuslineInstalled ? (model.claudeStatus ?? "Проверяю лимиты…") : "Не подключено") {
                     if model.statuslineInstalled {
                         Button("Отключить") { app.uninstallStatusline() }
                     } else {
                         Button("Подключить") { app.installStatusline() }
                     }
-                }.help(model.statuslineBroken ? "Исходная строка состояния требует переподключения. Автопроверка лимитов через CLI работает независимо от неё." : "Лимиты запрашивает Claude Code через свой вход")
+                }.help(model.statuslineBroken ? "Исходная строка состояния требует переподключения. Автопроверка лимитов через CLI работает независимо от неё." : "Лимиты следуют за входом приложения Claude. macOS может запросить доступ к «Claude Safe Storage».")
                 row("Codex", model.codexStatus ?? "Ещё не проверялось") { EmptyView() }
                 let homes = CodexAppServer.accountHomes()
                 if !homes.isEmpty {
