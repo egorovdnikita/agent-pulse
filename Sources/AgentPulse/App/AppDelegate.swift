@@ -613,7 +613,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     private func followConsoleScreen() {
-        if consoleScreen != placedConsoleScreen { placeConsole() }
+        if consoleScreen != placedConsoleScreen {
+            placeConsole()
+        } else if consolePanel?.needsPlacement == true {
+            Self.log.notice("console reposition: окно сместилось относительно Dock")
+            placeConsole()
+        }
     }
 
     /// В полном экране Пульт скрыт, но раскрытый клавишей показывается поверх него.

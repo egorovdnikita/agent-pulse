@@ -49,6 +49,7 @@ final class ConsolePanel: NSPanel {
     private var swipe = PageSwipe()
     private weak var placedScreen: NSScreen?
     private var placedVisible = NSRect.zero
+    private var intendedFrame: NSRect?
     private var axis = ScrollAxis()
     private var heldEvents: [NSEvent] = []
 
@@ -80,7 +81,7 @@ final class ConsolePanel: NSPanel {
         // Изменили размер Dock или скрыли его: система сдвинула видимую область, Пульт идёт за ней.
         model.placementChanged = { [weak self] in
             guard let self, let screen = self.placedScreen else { return false }
-            return screen.visibleFrame != self.placedVisible
+            return screen.visibleFrame != self.placedVisible || self.needsPlacement
         }
     }
 
@@ -106,9 +107,19 @@ final class ConsolePanel: NSPanel {
         ))
     }
 
+    /// macOS может передвинуть окно при смене мониторов/рабочих столов, не изменив NSScreen.
+    /// Во время сжатия окно намеренно больше цели — ждём окончания анимации.
+    var needsPlacement: Bool {
+        guard shrinkTask == nil, let intendedFrame else { return false }
+        return abs(frame.minX - intendedFrame.minX) > 1 || abs(frame.minY - intendedFrame.minY) > 1
+            || abs(frame.width - intendedFrame.width) > 1 || abs(frame.height - intendedFrame.height) > 1
+    }
+
     /// Пружина ширины идёт внутри панели, поэтому панель растёт сразу, а сжимается после анимации.
     private func apply(_ target: NSRect) {
         shrinkTask?.cancel()
+        shrinkTask = nil
+        intendedFrame = target
         let grows = target.width >= frame.width && target.height >= frame.height
         if grows {
             setFrame(target, display: true)
@@ -124,6 +135,7 @@ final class ConsolePanel: NSPanel {
             try? await Task.sleep(for: .milliseconds(ConsoleLook.closeMilliseconds))
             guard !Task.isCancelled else { return }
             self?.setFrame(target, display: true)
+            self?.shrinkTask = nil
             self?.refreshShadow()
         }
     }
