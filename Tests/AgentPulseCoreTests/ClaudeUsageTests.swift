@@ -43,4 +43,41 @@ import Testing
         #expect(ClaudeUsage.arguments.contains("--strict-mcp-config"))
         #expect(ClaudeUsage.arguments.contains(#"{"disableAllHooks":true}"#))
     }
+    @Test func accountChangeAndLogoutInvalidateIdentityButOtherSettingsDoNot() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: home) }
+        func write(_ id: String, organization: String = "org", extra: Int = 0) throws {
+            let data = try JSONSerialization.data(withJSONObject: ["oauthAccount": ["accountUuid": id, "organizationUuid": organization], "numStartups": extra])
+            try data.write(to: home.appending(path: ".claude.json"))
+        }
+        let loggedOut = ClaudeUsage.accountFingerprint(home: home)
+        try write("account-a")
+        let first = ClaudeUsage.accountFingerprint(home: home)
+        #expect(first != loggedOut)
+        #expect(!first.contains("account-a"))
+        try write("account-a", extra: 2)
+        #expect(ClaudeUsage.accountFingerprint(home: home) == first)
+        try write("account-b")
+        #expect(ClaudeUsage.accountFingerprint(home: home) != first)
+        try write("account-a", organization: "other-org")
+        #expect(ClaudeUsage.accountFingerprint(home: home) != first)
+        try FileManager.default.removeItem(at: home.appending(path: ".claude.json"))
+        #expect(ClaudeUsage.accountFingerprint(home: home) == loggedOut)
+    }
+
+    @Test func clearingAccountRemovesBothWindowsAndRestButPreservesOtherService() {
+        var book = LimitsBook()
+        let now = Date()
+        _ = book.ingest(LimitSnapshot(service: .claude, windows: [.init(kind: .fiveHour, usedPercent: 100, resetsAt: nil), .init(kind: .week, usedPercent: 99, resetsAt: nil)], at: now), now: now)
+        _ = book.ingest(LimitSnapshot(service: .codex, windows: [.init(kind: .fiveHour, usedPercent: 20, resetsAt: nil)], at: now), now: now)
+        _ = book.markResting(.claude)
+        book.clear(.claude)
+        #expect(book.snapshots[.claude] == nil)
+        #expect(!book.resting.contains(.claude))
+        #expect(book.reading(.codex, .fiveHour, now: now)?.usedPercent == 20)
+        _ = book.ingest(LimitSnapshot(service: .claude, windows: [.init(kind: .fiveHour, usedPercent: 0, resetsAt: nil)], at: now), now: now)
+        #expect(book.reading(.claude, .week, now: now) == nil)
+        #expect(book.reading(.claude, .fiveHour, now: now)?.zone == .normal)
+    }
 }

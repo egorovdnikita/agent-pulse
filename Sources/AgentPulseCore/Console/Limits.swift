@@ -145,6 +145,12 @@ public struct LimitsBook: Sendable, Equatable {
 
     public init() {}
 
+    public mutating func clear(_ service: LimitService) {
+        snapshots[service] = nil
+        zones = zones.filter { $0.key.service != service }
+        resting.remove(service)
+    }
+
     /// Новый снимок. Устаревший игнорируем; окна, которых в нём нет, остаются от прошлого.
     public mutating func ingest(_ snapshot: LimitSnapshot, now: Date) -> [ToolSignal] {
         var signals: [ToolSignal] = []

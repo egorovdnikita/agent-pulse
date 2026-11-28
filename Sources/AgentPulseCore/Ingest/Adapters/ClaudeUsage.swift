@@ -1,5 +1,6 @@
 import Foundation
 import Darwin
+import CryptoKit
 
 /// Лимиты через собственную авторизацию Claude Code. Только два control-запроса;
 /// пользовательских сообщений, инструментов, чтения ключей и сохранения сессии нет.
@@ -13,6 +14,17 @@ public enum ClaudeUsage {
         "--mcp-config", #"{"mcpServers":{}}"#, "--disable-slash-commands", "--tools", "",
         "--system-prompt", "", "--settings", #"{"disableAllHooks":true}"#,
     ]
+
+    /// Только непрозрачный отпечаток входа; токены и персональные поля не читаются.
+    public static func accountFingerprint(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String {
+        let url = home.appending(path: ".claude.json")
+        guard let data = try? Data(contentsOf: url),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let account = root["oauthAccount"] as? [String: Any],
+              let id = account["accountUuid"] as? String else { return "signed-out" }
+        let organization = account["organizationUuid"] as? String ?? ""
+        return SHA256.hash(data: Data((id + "\n" + organization).utf8)).map { String(format: "%02x", $0) }.joined()
+    }
 
     public static func locate(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> String? {
         ([home.appending(path: ".local/bin/claude").path, home.appending(path: ".npm-global/bin/claude").path]

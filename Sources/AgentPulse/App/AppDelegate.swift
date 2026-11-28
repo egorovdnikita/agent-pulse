@@ -29,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var claudeTimer: Timer?
     private var claudeFetchedAt = Date.distantPast
     private var claudeFetching = false
+    private var claudeAccountFingerprint: String?
     private var codexTimer: Timer?
     private var codexFetchedAt = Date.distantPast
     private var networkRecovery = NetworkRecovery()
@@ -316,7 +317,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.console.onRefreshLimits = { [weak self] service in
             guard let self else { return }
             if service == .codex { self.refreshCodex(force: true) }
-            else { self.refreshClaude(frequent: true) }
+            else { self.refreshClaude(frequent: true, force: true) }
         }
         // Раз в 5 мин: процесс живёт только на время запроса.
         codexTimer = Timer.scheduledTimer(withTimeInterval: 5 * 60, repeats: true) { [weak self] _ in
@@ -734,10 +735,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     /// Новый снимок приходит из служебного запроса CLI, даже когда пользователь не ведёт чат.
-    private func refreshClaude(frequent: Bool) {
+    private func refreshClaude(frequent: Bool, force: Bool = false) {
         let settings = model.config.console
         guard settings.enabled, settings.limits, model.statuslineInstalled, !claudeFetching else { return }
-        guard ClaudeUsage.shouldRefresh(lastAttempt: claudeFetchedAt, now: Date(), frequent: frequent, inFlight: claudeFetching) else { return }
+        let account = ClaudeUsage.accountFingerprint()
+        let changed = claudeAccountFingerprint != account
+        if changed {
+            claudeAccountFingerprint = account
+            model.console.clearLimits(.claude)
+        }
+        guard force || changed || ClaudeUsage.shouldRefresh(lastAttempt: claudeFetchedAt, now: Date(), frequent: frequent, inFlight: claudeFetching) else { return }
         guard let executable = ClaudeUsage.locate() else {
             model.claudeStatus = "Claude Code не найден на этом Mac"
             model.console.limitRefreshProblems[.claude] = model.claudeStatus
@@ -750,8 +757,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let inbox = model.inbox
         Task { [weak self] in
             let snapshot = await ClaudeUsage.fetch(executable: executable)
-            if let snapshot { inbox.yield(.limits(snapshot)) }
             guard let self else { return }
+            guard ClaudeUsage.accountFingerprint() == account else {
+                self.claudeFetching = false
+                self.model.console.refreshingLimits.remove(.claude)
+                self.refreshClaude(frequent: true, force: true)
+                return
+            }
+            if let snapshot { inbox.yield(.limits(snapshot)) }
             self.claudeFetching = false
             self.model.console.refreshingLimits.remove(.claude)
             let problem = "Не удалось обновить: проверь вход в Claude Code или обнови CLI"

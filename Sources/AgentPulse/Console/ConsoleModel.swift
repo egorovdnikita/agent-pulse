@@ -218,6 +218,12 @@ final class ConsoleModel {
 
     // MARK: - Данные модулей
 
+    func clearLimits(_ service: LimitService) {
+        limits.book.clear(service)
+        limits.book.save()
+        refresh(agentWaiting: false)
+    }
+
     func ingest(_ snapshot: LimitSnapshot) {
         now = Date()
         apply(limits.book.ingest(snapshot, now: now))
