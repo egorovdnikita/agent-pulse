@@ -69,6 +69,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             PromoSheet.render(app: self, to: URL(filePath: CommandLine.arguments[index + 1]))
             exit(0)
         }
+        // Экспорт не запускает интеграции и не использует рабочие хранилища.
+        if let index = CommandLine.arguments.firstIndex(of: "--console-sheet"), index + 1 < CommandLine.arguments.count {
+            renderConsoleSheet()
+            return
+        }
         notifier.requestAuthorization()
         model.notifier = notifier
         model.hooksInstalled = HookInstaller.isInstalled()
@@ -337,7 +342,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         startDictation()
         trackpadGesture.onDoubleTap = { [weak console] in console?.toggle() }
         applyTrackpadGesture()
-        renderConsoleSheet()
         // Отладка: `--menu-demo` — показать меню маскота без правого клика.
         if CommandLine.arguments.contains("--menu-demo") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.showMenu() }
@@ -374,7 +378,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Отладка: `--console-sheet папка` — нарисовать капсулу и все страницы в файлы, без окон.
     private func renderConsoleSheet() {
         guard let index = CommandLine.arguments.firstIndex(of: "--console-sheet"), index + 1 < CommandLine.arguments.count else { return }
-        let console = model.console
+        let console = ConsoleModel(promo: true)
         let folder = URL(filePath: CommandLine.arguments[index + 1])
         let now = Date()
         // Сначала пустая капсула: без данных тоже должно быть понятно.
