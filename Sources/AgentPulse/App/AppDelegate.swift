@@ -7,7 +7,7 @@ import SwiftUI
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    let model = PulseModel()
+    private(set) lazy var model = PulseModel()
     private let notifier = Notifier()
     private(set) var panel: OverlayPanel?
     private(set) var consolePanel: ConsolePanel?
