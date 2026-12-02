@@ -220,7 +220,7 @@ final class ConsoleModel {
 
     func clearLimits(_ service: LimitService) {
         limits.book.clear(service)
-        limits.book.save()
+        if !promoMode { limits.book.save() }
         refresh(agentWaiting: false)
     }
 
