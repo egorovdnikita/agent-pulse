@@ -203,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        if let index = CommandLine.arguments.firstIndex(of: "--console-sheet"), index + 1 < CommandLine.arguments.count { return }
         server?.stop()
         cowork?.stop()
         orca?.stop()

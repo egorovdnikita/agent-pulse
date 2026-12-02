@@ -23,3 +23,7 @@ jobs:
         run: swift build --build-system native
       - name: Test
         run: scripts/test.sh
+      - name: Console export preserves user storage
+        run: |
+          PULSE_BIN="$(swift build --build-system native --show-bin-path)"
+          python3 scripts/test-console-export.py "$PULSE_BIN/AgentPulse"

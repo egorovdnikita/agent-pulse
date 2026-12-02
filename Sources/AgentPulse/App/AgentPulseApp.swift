@@ -6,7 +6,8 @@ import SwiftUI
 struct AgentPulseApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var app
 
-    private let exportingConsole = CommandLine.arguments.contains("--console-sheet")
+    private let exportingConsole = CommandLine.arguments.firstIndex(of: "--console-sheet")
+        .map { $0 + 1 < CommandLine.arguments.count } ?? false
 
     var body: some Scene {
         MenuBarExtra(isInserted: .constant(!exportingConsole)) {
