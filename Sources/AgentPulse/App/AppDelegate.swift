@@ -658,7 +658,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         applyPrompterHotKey()
         if !on { model.console.releaseDictation(); dictation?.forgetRecentDictation() }
         applyDictationHotKeys()
-        if on { refreshClaude(frequent: true) }
+        if on { refreshClaude(frequent: true); refreshCodex(force: true) }
     }
 
     func applyTrackpadGesture() {
@@ -851,24 +851,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             // В том числе первый запуск: кеш без подтверждённого профиля нельзя показывать как его лимиты.
             model.console.clearLimits(.codex)
             model.codexStatus = "Проверяю выбранный профиль…"
+            model.console.limitRefreshProblems[.codex] = nil
         }
         guard settings.enabled, settings.limits else { return }
         guard let codex = CodexAppServer.locate(configured: profile.executable) else {
             model.codexStatus = "Codex не найден на этом Mac"
+            model.console.limitRefreshProblems[.codex] = model.codexStatus
             return
         }
         guard let request = codexRefresh.begin(force: force, now: Date()) else { return }
+        model.console.refreshingLimits.insert(.codex)
+        model.console.limitRefreshProblems[.codex] = nil
         Task { [weak self] in
             let snapshot = await CodexAppServer.fetch(codex: codex, home: request.profile.home)
             guard let self else { return }
             let accepted = self.codexRefresh.finish(request)
+            self.model.console.refreshingLimits.remove(.codex)
             if accepted, self.model.config.console.enabled, self.model.config.console.limits {
                 // Применяем синхронно на главном акторе: переключение не вклинится между проверкой и записью.
                 if let snapshot {
                     self.model.console.ingest(snapshot)
                     self.model.console.limits.book.save()
                 }
-                self.model.codexStatus = snapshot == nil ? "Нет данных: войди в выбранный профиль Codex" : "Работает"
+                let problem = "Не удалось обновить: проверь вход в выбранный профиль Codex"
+                self.model.codexStatus = snapshot == nil ? problem : "Работает"
+                self.model.console.limitRefreshProblems[.codex] = snapshot == nil ? problem : nil
             }
             // Запросы A→B→C не перекрываются; после A сразу читаем C, без пятиминутного ожидания.
             if self.codexRefresh.pending { self.refreshCodex(force: false) }
