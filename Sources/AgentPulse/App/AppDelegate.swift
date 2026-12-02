@@ -379,6 +379,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func renderConsoleSheet() {
         guard let index = CommandLine.arguments.firstIndex(of: "--console-sheet"), index + 1 < CommandLine.arguments.count else { return }
         let console = ConsoleModel(promo: true)
+        console.translatorEnabled = true
         let folder = URL(filePath: CommandLine.arguments[index + 1])
         let now = Date()
         // Сначала пустая капсула: без данных тоже должно быть понятно.

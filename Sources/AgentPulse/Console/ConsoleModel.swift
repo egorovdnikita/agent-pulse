@@ -789,7 +789,7 @@ final class ConsoleModel {
 
     func forgetPrompterText(_ text: String) {
         prompterLibrary.remove(text)
-        prompterLibrary.save()
+        if !promoMode { prompterLibrary.save() }
     }
 
     /// Текстовый файл в поле суфлёра: читается только то, что ты бросил сам.
