@@ -155,10 +155,10 @@ enum CoworkFixtures {
             continuation.finish()
         }
         defer { timeout.cancel() }
-        let started = Date()
         var iterator = stream.makeAsyncIterator()
         let first = await iterator.next()
+        // Дедлайн выше проверяет доставку; скорость возобновления async-теста
+        // на загруженном CI не является временем обработки FSEvents.
         #expect(first?.kind == .toolStarted)
-        #expect(Date().timeIntervalSince(started) < 1)
     }
 }
