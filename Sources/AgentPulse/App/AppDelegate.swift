@@ -33,10 +33,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var claudeDesktopPrompted = false
     private var claudeDesktopRetryAt = Date.distantPast
     private var codexTimer: Timer?
-    private var codexFetchedAt = Date.distantPast
+    private var codexRefresh = CodexLimitsRefresh()
+    private var codexFetchedAt: Date { codexRefresh.lastAttempt }
     private var networkRecovery = NetworkRecovery()
     private var networkRefreshTask: Task<Void, Never>?
-    private var codexFetching = false
     private let screenshots = ScreenshotWatcher()
     private var server: SocketServer?
     private var cowork: CoworkWatcher?
@@ -846,20 +846,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Лимиты Codex: раз в 5 мин и после его событий, но не чаще раза в минуту.
     private func refreshCodex(force: Bool) {
         let settings = model.config.console
-        guard settings.enabled, settings.limits, !codexFetching else { return }
-        guard force || Date().timeIntervalSince(codexFetchedAt) >= 60 else { return }
-        guard let codex = CodexAppServer.locate(configured: settings.codexPath) else {
+        let profile = CodexLimitsRefresh.Profile(executable: settings.codexPath, home: settings.codexHome)
+        if codexRefresh.select(profile) {
+            // В том числе первый запуск: кеш без подтверждённого профиля нельзя показывать как его лимиты.
+            model.console.clearLimits(.codex)
+            model.codexStatus = "Проверяю выбранный профиль…"
+        }
+        guard settings.enabled, settings.limits else { return }
+        guard let codex = CodexAppServer.locate(configured: profile.executable) else {
             model.codexStatus = "Codex не найден на этом Mac"
             return
         }
-        codexFetching = true
-        codexFetchedAt = Date()
-        let inbox = model.inbox
+        guard let request = codexRefresh.begin(force: force, now: Date()) else { return }
         Task { [weak self] in
-            let snapshot = await CodexAppServer.fetch(codex: codex, home: settings.codexHome)
-            if let snapshot { inbox.yield(.limits(snapshot)) }
-            self?.codexFetching = false
-            self?.model.codexStatus = snapshot == nil ? "Нет данных: войди в Codex" : "Работает"
+            let snapshot = await CodexAppServer.fetch(codex: codex, home: request.profile.home)
+            guard let self else { return }
+            let accepted = self.codexRefresh.finish(request)
+            if accepted, self.model.config.console.enabled, self.model.config.console.limits {
+                // Применяем синхронно на главном акторе: переключение не вклинится между проверкой и записью.
+                if let snapshot {
+                    self.model.console.ingest(snapshot)
+                    self.model.console.limits.book.save()
+                }
+                self.model.codexStatus = snapshot == nil ? "Нет данных: войди в выбранный профиль Codex" : "Работает"
+            }
+            // Запросы A→B→C не перекрываются; после A сразу читаем C, без пятиминутного ожидания.
+            if self.codexRefresh.pending { self.refreshCodex(force: false) }
         }
     }
 
