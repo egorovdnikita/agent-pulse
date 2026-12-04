@@ -22,6 +22,43 @@ import Testing
         }
     }
 
+    @Test func largeBatchKeepsNewestAndSurvivesReload() throws {
+        try withLibrary { root, shelf, urls in
+            let incoming = try (0...ShelfModule.capacity).map {
+                try screenshot(in: root, named: "batch-\($0).png")
+            }
+            shelf.pin([urls[0]], value: true)
+            #expect(shelf.add(incoming + [incoming[0]]) == [.shelfChanged])
+            let expected = [urls[0]] + Array(incoming.suffix(ShelfModule.capacity - 2).reversed())
+                + [root.appending(path: "reference.png")]
+            #expect(shelf.displayItems.map(\.url) == expected)
+
+            let store = root.appending(path: "shelf.json")
+            try shelf.save(to: store)
+            try #require(removexattr(incoming[incoming.count - 1].path,
+                                     "com.apple.metadata:kMDItemIsScreenCapture", 0) == 0)
+            let restored = ShelfModule.load(from: store)
+            #expect(restored.displayItems.map(\.url) == expected)
+            #expect(restored.displayItems[1].isScreenshot)
+        }
+    }
+
+    @Test func legacyScreenshotsCanRotateButPinnedOnesCannot() throws {
+        try withLibrary { root, shelf, urls in
+            let legacy = shelf.items.map { ["url": $0.url.absoluteString] }
+            let data = try JSONEncoder().encode(legacy)
+            shelf.restore(try JSONDecoder().decode([ShelfItem].self, from: data))
+            shelf.pin(urls, value: true)
+            let newest = try screenshot(in: root, named: "new.png")
+            #expect(shelf.add([newest]).isEmpty)
+
+            shelf.pin([urls[0]], value: false)
+            #expect(shelf.add([newest]) == [.shelfChanged])
+            #expect(!shelf.items.contains { $0.url == urls[0] })
+            #expect(shelf.items.count == ShelfModule.capacity)
+        }
+    }
+
     private func withLibrary(
         _ exercise: (URL, inout ShelfModule, [URL]) throws -> Void
     ) throws {
