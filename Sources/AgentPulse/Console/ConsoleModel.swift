@@ -240,9 +240,9 @@ final class ConsoleModel {
         guard shelfEnabled else { return }
         now = Date()
         let previous = shelf.items
-        let previousCount = previous.count
+        let previousURLs = Set(previous.map(\.url))
         apply(shelf.add(urls))
-        let added = shelf.items.dropFirst(previousCount)
+        let added = shelf.items.filter { !previousURLs.contains($0.url) }
         guard !added.isEmpty else { return }
         shelfHistory.record(previous)
         saveShelf()
