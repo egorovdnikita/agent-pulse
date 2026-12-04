@@ -6,14 +6,17 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     public var name: String { url.lastPathComponent }
     private var bookmark: Data?
     private var pinned: Bool?
+    private var screenshot: Bool?
     fileprivate var added: Date?
     public var addedAt: Date { added ?? .distantPast }
     public var isPinned: Bool { pinned == true }
+    public var isScreenshot: Bool { screenshot ?? ShelfFileState.isScreenshot(url) }
     public mutating func setPinned(_ value: Bool) { pinned = value ? true : nil }
 
     public init(url: URL) {
         self.url = url
         added = Date()
+        screenshot = ShelfFileState.isScreenshot(url)
         bookmark = try? url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
     }
 
@@ -27,6 +30,7 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
         if resolved != url || stale {
             var item = ShelfItem(url: resolved)
             item.added = added
+            item.screenshot = screenshot ?? item.screenshot
             item.setPinned(isPinned)
             return item
         }
