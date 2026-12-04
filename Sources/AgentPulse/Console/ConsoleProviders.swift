@@ -41,7 +41,7 @@ final class ScreenshotWatcher {
 
     private func screenshots(in folder: URL) -> [URL] {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
-        return files.filter { getxattr($0.path, "com.apple.metadata:kMDItemIsScreenCapture", nil, 0, 0, 0) > 0 }
+        return files.filter(ShelfFileState.isScreenshot)
     }
 
     func start(onNew: @escaping ([URL]) -> Void) {
