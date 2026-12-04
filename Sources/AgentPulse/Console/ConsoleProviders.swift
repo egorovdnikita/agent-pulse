@@ -40,7 +40,7 @@ final class ScreenshotWatcher {
     }
 
     private func screenshots(in folder: URL) -> [URL] {
-        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: [.creationDateKey])) ?? []
         return files.filter(ShelfFileState.isScreenshot)
     }
 
@@ -60,7 +60,7 @@ final class ScreenshotWatcher {
                         let current = Set(self.screenshots(in: folder))
                         let fresh = current.subtracting(self.known)
                         self.known = current
-                        if !fresh.isEmpty { onNew(Array(fresh)) }
+                        if !fresh.isEmpty { onNew(Self.chronologicalOrder(fresh)) }
                     }
                 }
             }
@@ -68,6 +68,16 @@ final class ScreenshotWatcher {
         source.setCancelHandler { close(fd) }
         source.resume()
         self.source = source
+    }
+
+    static func chronologicalOrder(_ urls: Set<URL>) -> [URL] {
+        urls.map { url in
+            let created = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
+            return (url: url, created: created ?? .distantPast)
+        }.sorted {
+            if $0.created != $1.created { return $0.created < $1.created }
+            return $0.url.path < $1.url.path
+        }.map(\.url)
     }
 
     func stop() {
