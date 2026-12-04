@@ -256,7 +256,7 @@ struct ShelfTab: View {
                     VStack(spacing: BoxTokens.Spacing.v8) {
                         Text("Перетащите сюда файлы, чтобы держать их под рукой")
                             .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium)).foregroundStyle(ConsoleStyle.text)
-                        Text("До 20 файлов. Хранятся до удаления из Библиотеки")
+                        Text("До \(ShelfModule.capacity) файлов. Новые снимки заменяют старые незакреплённые")
                             .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium)).foregroundStyle(ConsoleStyle.caption)
                     }
                 }
