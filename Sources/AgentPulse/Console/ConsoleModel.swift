@@ -245,6 +245,9 @@ final class ConsoleModel {
         let added = shelf.items.filter { !previousURLs.contains($0.url) }
         guard !added.isEmpty else { return }
         shelfHistory.record(previous)
+        let currentURLs = Set(shelf.items.map(\.url))
+        discardShelfPreviews(for: previousURLs.subtracting(currentURLs))
+        shelfSelection.keep(only: shelfOrder)
         saveShelf()
         onSound?(.shelf)
         if let last = added.last { loadThumbnail(last.url) }
@@ -315,10 +318,7 @@ final class ConsoleModel {
         shelfHistory.record(shelf.items)
         shelf.remove(urls)
         saveShelf()
-        for url in urls {
-            shelfPreviewTasks.removeValue(forKey: url)?.cancel()
-            shelfPreviews[url] = nil
-        }
+        discardShelfPreviews(for: urls)
         shelfSelection.keep(only: shelfOrder)
         if let last = shelf.items.last { loadThumbnail(last.url) }
         else {
@@ -327,6 +327,14 @@ final class ConsoleModel {
             shelfThumbnail = nil
         }
         refresh(agentWaiting: false)
+    }
+
+    private func discardShelfPreviews(for urls: some Sequence<URL>) {
+        for url in urls {
+            shelfPreviewTasks.removeValue(forKey: url)?.cancel()
+            shelfPreviews[url] = nil
+            shelfFileStates[url] = nil
+        }
     }
 
     /// В том порядке, в каком плитки стоят на странице: новые первыми.
