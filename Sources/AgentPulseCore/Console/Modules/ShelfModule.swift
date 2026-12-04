@@ -14,9 +14,13 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     public mutating func setPinned(_ value: Bool) { pinned = value ? true : nil }
 
     public init(url: URL) {
+        self.init(url: url, screenshot: ShelfFileState.isScreenshot(url))
+    }
+
+    fileprivate init(url: URL, screenshot: Bool) {
         self.url = url
         added = Date()
-        screenshot = ShelfFileState.isScreenshot(url)
+        self.screenshot = screenshot
         bookmark = try? url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
     }
 
@@ -38,7 +42,7 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// Полка хранит ссылки до ручного удаления; оригиналы файлов остаются на месте.
+/// Полка хранит ссылки; при заполнении новые снимки вытесняют старые незакреплённые.
 public struct ShelfModule: ConsoleModule {
     public let id = ConsoleModuleID.shelf
     public let title = "Библиотека"
@@ -82,10 +86,19 @@ public struct ShelfModule: ConsoleModule {
 
     public mutating func add(_ urls: [URL]) -> [ToolSignal] {
         var seen = Set(items.map { $0.url.resolvingSymlinksInPath() })
-        let fresh = Array(urls.filter { $0.isFileURL && seen.insert($0.resolvingSymlinksInPath()).inserted }.prefix(max(0, Self.capacity - items.count)))
-        guard !fresh.isEmpty else { return [] }
-        items.append(contentsOf: fresh.map(ShelfItem.init))
-        return [.shelfChanged]
+        var changed = false
+        for url in urls where url.isFileURL && seen.insert(url.resolvingSymlinksInPath()).inserted {
+            let screenshot = ShelfFileState.isScreenshot(url)
+            if items.count == Self.capacity {
+                guard screenshot, let oldest = items.indices
+                    .filter({ items[$0].isScreenshot && !items[$0].isPinned })
+                    .min(by: { items[$0].addedAt < items[$1].addedAt }) else { continue }
+                items.remove(at: oldest)
+            }
+            items.append(ShelfItem(url: url, screenshot: screenshot))
+            changed = true
+        }
+        return changed ? [.shelfChanged] : []
     }
 
     public mutating func remove(_ url: URL) {
