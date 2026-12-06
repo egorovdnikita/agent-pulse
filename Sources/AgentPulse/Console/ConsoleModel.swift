@@ -79,6 +79,8 @@ final class ConsoleModel {
     private(set) var shelfSelection = ShelfSelection()
     private(set) var shelfHistory = ShelfHistory()
     private var shelfTypeSearch = ShelfTypeSearch()
+    /// Плитка под курсором: одна на всю Библиотеку, поэтому «×» не залипает на прежней.
+    var shelfHovered: URL?
     /// Рамка выделения, пока ведут мышью.
     var shelfRubber: CGRect?
     /// Где стоят плитки: по ним рамка понимает, что задела.

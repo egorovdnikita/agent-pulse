@@ -90,6 +90,53 @@ private struct ShelfDragArea: NSViewRepresentable {
     }
 }
 
+/// Наведение на плитку. SwiftUI `onHover` в неактивирующей панели получает выход не всегда:
+/// приложение без меню обычно не активно, и «×» оставался на плитке, с которой курсор давно ушёл.
+/// Своя область слежения работает всегда, а клики пропускает к виду под собой.
+private final class ShelfHoverView: NSView {
+    var onHover: ((Bool) -> Void)?
+    private var inside = false
+
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self))
+        // Плитки переставились или прокрутились под неподвижным курсором — сверяемся сразу.
+        guard let window else { return }
+        let point = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        let value = bounds.contains(point) && !isHiddenOrHasHiddenAncestor
+        // Здесь идёт раскладка SwiftUI: состояние меняем после неё.
+        DispatchQueue.main.async { [weak self] in self?.set(value) }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if window == nil { set(false) }
+    }
+
+    override func mouseEntered(with event: NSEvent) { set(true) }
+    override func mouseExited(with event: NSEvent) { set(false) }
+
+    private func set(_ value: Bool) {
+        guard value != inside else { return }
+        inside = value
+        onHover?(value)
+    }
+}
+
+private struct ShelfHoverArea: NSViewRepresentable {
+    let onHover: (Bool) -> Void
+
+    func makeNSView(context: Context) -> ShelfHoverView { ShelfHoverView() }
+    func updateNSView(_ view: ShelfHoverView, context: Context) { view.onHover = onHover }
+    static func dismantleNSView(_ view: ShelfHoverView, coordinator: ()) {
+        let onHover = view.onHover
+        DispatchQueue.main.async { onHover?(false) }
+    }
+}
+
 /// Где стоят плитки: рамка выделения проверяет по ним, что задела.
 private struct ShelfFrames: PreferenceKey {
     static let defaultValue: [URL: CGRect] = [:]
@@ -138,9 +185,6 @@ private struct ShelfTile: View {
     static let size = (624.0 - 6 * ShelfTab.fileGap) / 7
     @Environment(\.promoCapture) private var capture
 
-    // Обычный @State без Xcode недоступен: его макрос лежит только там.
-    private let hovering = State(initialValue: false)
-
     init(model: ConsoleModel, item: ShelfItem) {
         self.model = model
         self.item = item
@@ -164,7 +208,7 @@ private struct ShelfTile: View {
                     )
                 }
                 .overlay(alignment: .topTrailing) {
-                    if hovering.wrappedValue || capture?.hoverShelfFiles == true {
+                    if model.shelfHovered == item.url || capture?.hoverShelfFiles == true {
                         Button { model.removeFromShelf(item.url) } label: {
                             ConsoleStyle.symbol("close-circle", 18)
                         }
@@ -187,6 +231,11 @@ private struct ShelfTile: View {
         .background {
             GeometryReader { Color.clear.preference(key: ShelfFrames.self, value: [item.url: $0.frame(in: .named(ShelfTab.space))]) }
         }
+        .background {
+            ShelfHoverArea { [url = item.url] inside in
+                if inside { model.shelfHovered = url } else if model.shelfHovered == url { model.shelfHovered = nil }
+            }
+        }
         .contextMenu {
             Button("Быстрый просмотр") { model.previewShelfFiles(from: item.url) }
             Button("Открыть") { model.openShelfFiles(from: item.url) }
@@ -201,7 +250,6 @@ private struct ShelfTile: View {
             Divider()
             Button("Убрать из Библиотеки") { model.removeFromShelf(model.shelfTargets(from: item.url)) }
         }
-        .onHover { hovering.wrappedValue = $0 }
         .opacity(model.shelfFileStates[item.url]?.available == false ? 0.45 : 1)
         .help(model.shelfFileStates[item.url]?.available == false ? "Файл недоступен. Подключи диск или выбери «Найти файл» в контекстном меню" : item.url.path)
         .accessibilityAction(named: "В начало группы") { model.bringShelfToFront(from: item.url) }
