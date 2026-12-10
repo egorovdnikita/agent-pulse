@@ -143,79 +143,79 @@ private struct CapsuleBody: View {
     }
 }
 
-/// Карточка сервиса: заголовок и два окна. Процент — расход, как в капсуле.
-private struct LimitCard: View {
+private struct LimitsTab: View {
     let model: ConsoleModel
-    let service: LimitService
-    private let explained = State<LimitWindowKind?>(initialValue: nil)
+    private let explained = State(initialValue: false)
 
     var body: some View {
-        let readings = LimitWindowKind.allCases.map { (kind: $0, reading: model.limits.book.reading(service, $0, now: model.now)) }
-        ConsoleCard {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: BoxTokens.Spacing.v4) {
-                    ServiceMark(service: service, size: 17)
-                    Text(service.title).font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold)).foregroundStyle(ConsoleStyle.text).lineLimit(1)
-                    Spacer(minLength: 0)
-                    if readings.allSatisfy({ $0.reading == nil }) {
-                        ConsoleActionButton(title: "Подключить", color: ConsoleStyle.green) { model.onOpenSettings?("Лимиты") }
-                            .promoTarget("connect-\(service.rawValue)")
-                    } else {
-                        HStack(spacing: BoxTokens.Spacing.v8) {
-                            chip(readings.map(\.reading)).help(model.limitRefreshProblems[service] ?? "Автообновление: раз в 5 минут, Claude при открытом Пульте — раз в минуту")
-                            Button { model.onRefreshLimits?(service) } label: {
-                                ConsoleAsset(name: "refresh", width: 16, height: 16, tint: ConsoleStyle.text)
-                                    .frame(height: 24)
-                            }
-                            .buttonStyle(ConsolePressStyle())
-                            .disabled(model.refreshingLimits.contains(service))
-                            .accessibilityLabel("Обновить лимиты \(service.title)")
-                            .help(model.limitRefreshProblems[service] ?? (service == .claude ? "Запросить свежие лимиты через Claude Code. Не чаще раза в минуту." : "Запросить свежие лимиты Codex"))
+        let week = model.limits.book.reading(.codex, .week, now: model.now)
+        HStack(spacing: ConsoleStyle.splitGap) {
+            ConsoleCard {
+                VStack(spacing: 0) {
+                    HStack(spacing: BoxTokens.Spacing.v8) {
+                        ServiceMark(service: .codex, size: 17)
+                        Text("Codex").font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))
+                        Spacer()
+                        if let week {
+                            Text(week.stale ? "Устарело" : "Свежие")
+                                .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold))
+                                .foregroundStyle(week.stale ? ConsoleStyle.caption : ConsoleStyle.green)
+                        } else {
+                            ConsoleActionButton(title: "Настроить", color: ConsoleStyle.green) { model.onOpenSettings?("Лимиты") }
                         }
+                        Button { model.onRefreshLimits?() } label: {
+                            ConsoleAsset(name: "refresh", width: 16, height: 16, tint: ConsoleStyle.text)
+                        }
+                        .buttonStyle(ConsolePressStyle())
+                        .disabled(model.refreshingLimits.contains(.codex))
+                        .accessibilityLabel("Обновить лимит Codex")
+                        .help(model.limitRefreshProblems[.codex] ?? "Обновить лимит Codex")
                     }
-                }
-                .frame(height: readings.allSatisfy({ $0.reading == nil }) ? 26 : ConsoleStyle.cardHeader)
-                Spacer(minLength: 0)
-                HStack(spacing: BoxTokens.Spacing.v12) {
-                    ForEach(readings, id: \.kind) { item in
-                        LimitGauge(reading: item.reading, kind: item.kind, now: model.now).frame(maxWidth: .infinity)
-                            .contentShape(Rectangle())
-                            .onTapGesture { explained.wrappedValue = item.kind }
-                            .help("Источник, время снимка и сброс лимита")
-                            .accessibilityAction(named: "Подробнее о лимите") { explained.wrappedValue = item.kind }
-                            .popover(isPresented: Binding(get: { explained.wrappedValue == item.kind }, set: { if !$0 { explained.wrappedValue = nil } })) {
-                                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {
-                                    Text(LimitExplanation.text(service: service, kind: item.kind, book: model.limits.book, now: model.now))
-                                        .textSelection(.enabled).font(.system(size: 13))
-                                    Button("Скопировать сведения") {
-                                        NSPasteboard.general.clearContents()
-                                        NSPasteboard.general.setString(LimitExplanation.text(service: service, kind: item.kind, book: model.limits.book, now: model.now), forType: .string)
-                                    }
-                                }.padding(BoxTokens.Spacing.v16).frame(width: 320)
+                    .frame(height: ConsoleStyle.cardHeader)
+                    Spacer(minLength: 0)
+                    Button { explained.wrappedValue = true } label: {
+                        LimitGauge(reading: week, kind: .week, now: model.now)
+                    }
+                    .buttonStyle(.plain)
+                    .popover(isPresented: explained.projectedValue) {
+                        let details = LimitExplanation.text(service: .codex, kind: .week, book: model.limits.book, now: model.now)
+                        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {
+                            Text(details).textSelection(.enabled)
+                            Button("Скопировать сведения") {
+                                NSPasteboard.general.clearContents()
+                                NSPasteboard.general.setString(details, forType: .string)
                             }
+                        }.padding(BoxTokens.Spacing.v16).frame(width: 320)
                     }
                 }
             }
+            ConsoleCard {
+                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {
+                    Text("Недельный бюджет").font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))
+                    Spacer(minLength: 0)
+                    metric("Остаток лимита", week.map { "\(100 - $0.usedPercent)%" })
+                    Divider()
+                    metric("До сброса", week?.resetsAt.map {
+                        LimitText.countdown($0, now: model.now).replacingOccurrences(of: "через ", with: "")
+                    })
+                    Divider()
+                    metric("Бюджет на день", week?.dailyBudget(now: model.now).map {
+                        $0.formatted(.number.locale(Locale(identifier: "ru_RU")).precision(.fractionLength(0...1))) + "%"
+                    })
+                    .help("Остаток недельного лимита, равномерно распределённый до сброса")
+                }
+            }
         }
+        .foregroundStyle(ConsoleStyle.text)
     }
 
-    private func chip(_ readings: [LimitReading?]) -> some View {
-        let known = readings.compactMap { $0 }
-        let title = known.isEmpty ? "Нет данных" : known.contains(where: \.stale) ? "Устарело" : "Свежие"
-        return Text(title)
-            .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold))
-            .foregroundStyle(title == "Свежие" ? ConsoleStyle.green : ConsoleStyle.caption)
-            .lineLimit(1)
-    }
-}
-
-private struct LimitsTab: View {
-    let model: ConsoleModel
-
-    var body: some View {
-        HStack(spacing: ConsoleStyle.splitGap) {
-            ForEach(LimitService.allCases, id: \.self) { LimitCard(model: model, service: $0) }
+    private func metric(_ title: String, _ value: String?) -> some View {
+        HStack {
+            Text(title).foregroundStyle(ConsoleStyle.caption)
+            Spacer()
+            Text(value ?? "—").monospacedDigit()
         }
+        .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))
     }
 }
 

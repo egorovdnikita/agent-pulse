@@ -26,12 +26,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private(set) var dictation: DictationController?
     let trackpadGesture = TrackpadGesture()
     private var prompterPanel: PrompterPanel?
-    private var claudeTimer: Timer?
-    private var claudeFetchedAt = Date.distantPast
-    private var claudeFetching = false
-    private var claudeAccountFingerprint: String?
-    private var claudeDesktopPrompted = false
-    private var claudeDesktopRetryAt = Date.distantPast
     private var codexTimer: Timer?
     private var codexRefresh = CodexLimitsRefresh()
     private var codexFetchedAt: Date { codexRefresh.lastAttempt }
@@ -73,7 +67,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.notifier = notifier
         model.hooksInstalled = HookInstaller.isInstalled()
         model.statuslineInstalled = StatuslineInstaller.isInstalled()
-        model.statuslineBroken = StatuslineInstaller.originalIsBroken()
         model.browserBridgeInstalled = BrowserBridgeInstaller.isInstalled()
         model.launchAtLogin = SMAppService.mainApp.status == .enabled
         // `install.sh --login`: перерегистрировать, даже если включено, — после переезда бандла
@@ -307,32 +300,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             if console.expanded != wasExpanded {
                 wasExpanded = console.expanded
                 self.consolePanel?.expandedChanged(overFullScreen: self.fullScreenHidden)
-                if console.expanded { self.refreshClaude(frequent: true) }
+                if console.expanded { self.refreshCodex(force: false) }
                 self.updateConsoleVisibility()
             }
         }
         placeConsole()
         updateConsoleVisibility()
         applyConsoleHotKey()
-        model.onClaudeActivity = { [weak self] in self?.refreshClaude(frequent: true) }
         model.onCodexActivity = { [weak self] in self?.refreshCodex(force: false) }
         model.onNetworkState = { [weak self] kind, date in self?.handleNetworkState(kind, now: date) }
-        model.console.onRefreshLimits = { [weak self] service in
-            guard let self else { return }
-            if service == .codex { self.refreshCodex(force: true) }
-            else { self.refreshClaude(frequent: true, force: true) }
-        }
+        model.console.onRefreshLimits = { [weak self] in self?.refreshCodex(force: true) }
         // Раз в 5 мин: процесс живёт только на время запроса.
         codexTimer = Timer.scheduledTimer(withTimeInterval: 5 * 60, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.refreshCodex(force: true) }
         }
-        claudeTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self else { return }
-                self.refreshClaude(frequent: self.model.console.expanded)
-            }
-        }
-        refreshClaude(frequent: true)
         refreshCodex(force: true)
         startPrompter()
         startDictation()
@@ -352,10 +333,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if let index = arguments.firstIndex(of: "--limits-demo") {
             let critical = index + 1 < arguments.count && arguments[index + 1] == "critical"
             let now = Date()
-            let reset = now.addingTimeInterval(2 * 3600 + 14 * 60)
-            console.ingest(LimitSnapshot(service: .claude, windows: [
-                LimitWindow(kind: .fiveHour, usedPercent: critical ? 96 : 76, resetsAt: reset),
-                LimitWindow(kind: .week, usedPercent: 41, resetsAt: now.addingTimeInterval(4 * 86_400)),
+            let reset = now.addingTimeInterval(4 * 86_400)
+            console.ingest(LimitSnapshot(service: .codex, windows: [
+                LimitWindow(kind: .week, usedPercent: critical ? 96 : 76, resetsAt: reset),
             ], at: now))
         }
         if arguments.contains("--console-open") {
@@ -380,12 +360,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let now = Date()
         // Сначала пустая капсула: без данных тоже должно быть понятно.
         ConsoleSheet.renderCapsule(console, to: folder.appending(path: "capsule-empty.png"))
-        console.ingest(LimitSnapshot(service: .claude, windows: [
-            LimitWindow(kind: .fiveHour, usedPercent: 31, resetsAt: now.addingTimeInterval(3 * 3600 + 24 * 60)),
-            LimitWindow(kind: .week, usedPercent: 84, resetsAt: now.addingTimeInterval(4 * 86_400)),
-        ], at: now))
         console.ingest(LimitSnapshot(service: .codex, windows: [
-            LimitWindow(kind: .fiveHour, usedPercent: 100, resetsAt: now.addingTimeInterval(1800)),
             LimitWindow(kind: .week, usedPercent: 12, resetsAt: now.addingTimeInterval(5 * 86_400)),
         ], at: now))
         console.addToShelf(["Договор.pdf", "Доклад.key", "Бюджет на год.xlsx", "План.docx", "Архив.zip", "hosts"].map { URL(filePath: "/tmp/\($0)") })
@@ -654,7 +629,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         applyPrompterHotKey()
         if !on { model.console.releaseDictation(); dictation?.forgetRecentDictation() }
         applyDictationHotKeys()
-        if on { refreshClaude(frequent: true); refreshCodex(force: true) }
+        if on { refreshCodex(force: true) }
     }
 
     func applyTrackpadGesture() {
@@ -677,7 +652,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.config.console.limits = on
         try? model.config.save()
         model.console.limitsEnabled = on
-        if on { refreshCodex(force: true); refreshClaude(frequent: true) }
+        if on { refreshCodex(force: true) }
     }
 
     // MARK: - Файлы и снимки
@@ -738,104 +713,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             defer { self.networkRefreshTask = nil }
             guard self.model.config.console.enabled, self.model.config.console.limits else { return }
             self.refreshCodex(force: false)
-            self.refreshClaude(frequent: true)
-        }
-    }
-
-    /// Новый снимок приходит из служебного запроса CLI, даже когда пользователь не ведёт чат.
-    private func refreshClaude(frequent: Bool, force: Bool = false) {
-        let settings = model.config.console
-        guard settings.enabled, settings.limits, model.statuslineInstalled, !claudeFetching else { return }
-        if ClaudeDesktopUsage.isPresent() {
-            refreshClaudeDesktop(frequent: frequent, force: force)
-            return
-        }
-        let account = "cli:" + ClaudeUsage.accountFingerprint()
-        let changed = claudeAccountFingerprint != account
-        if changed {
-            claudeAccountFingerprint = account
-            model.console.clearLimits(.claude)
-        }
-        guard force || changed || ClaudeUsage.shouldRefresh(lastAttempt: claudeFetchedAt, now: Date(), frequent: frequent, inFlight: claudeFetching) else { return }
-        guard let executable = ClaudeUsage.locate() else {
-            model.claudeStatus = "Claude Code не найден на этом Mac"
-            model.console.limitRefreshProblems[.claude] = model.claudeStatus
-            return
-        }
-        claudeFetching = true
-        model.console.refreshingLimits.insert(.claude)
-        model.console.limitRefreshProblems[.claude] = nil
-        claudeFetchedAt = Date()
-        let inbox = model.inbox
-        Task { [weak self] in
-            let snapshot = await ClaudeUsage.fetch(executable: executable)
-            guard let self else { return }
-            guard !ClaudeDesktopUsage.isPresent(), "cli:" + ClaudeUsage.accountFingerprint() == account else {
-                self.claudeFetching = false
-                self.model.console.refreshingLimits.remove(.claude)
-                self.refreshClaude(frequent: true, force: true)
-                return
-            }
-            if let snapshot { inbox.yield(.limits(snapshot)) }
-            self.claudeFetching = false
-            self.model.console.refreshingLimits.remove(.claude)
-            let problem = "Не удалось обновить: проверь вход в Claude Code или обнови CLI"
-            self.model.console.limitRefreshProblems[.claude] = snapshot == nil ? problem : nil
-            self.model.claudeStatus = snapshot == nil ? problem : "Обновляется автоматически"
-        }
-    }
-
-    /// Источник приложения имеет приоритет над отдельным входом CLI. При ошибке их не смешиваем.
-    private func refreshClaudeDesktop(frequent: Bool, force: Bool) {
-        let loginResult = Result { try ClaudeDesktopUsage.login() }
-        let login = try? loginResult.get()
-        let account = "desktop:" + (login?.fingerprint ?? "signed-out")
-        let changed = claudeAccountFingerprint != account
-        if changed {
-            claudeAccountFingerprint = account
-            claudeDesktopRetryAt = .distantPast
-            model.console.clearLimits(.claude)
-        }
-        guard let login else {
-            let problem: String
-            if case .failure(let failure as ClaudeDesktopUsage.Failure) = loginResult { problem = failure.message }
-            else { problem = "Войди в приложении Claude" }
-            model.claudeStatus = problem
-            model.console.limitRefreshProblems[.claude] = problem
-            return
-        }
-        guard force || Date() >= claudeDesktopRetryAt else { return }
-        guard force || changed || ClaudeUsage.shouldRefresh(lastAttempt: claudeFetchedAt, now: Date(), frequent: frequent, inFlight: claudeFetching) else { return }
-        claudeFetching = true
-        claudeFetchedAt = Date()
-        model.console.refreshingLimits.insert(.claude)
-        let allowPrompt = force || !claudeDesktopPrompted
-        claudeDesktopPrompted = true
-        Task { [weak self] in
-            let result = await ClaudeDesktopUsage.fetch(login: login, allowPrompt: allowPrompt)
-            guard let self else { return }
-            self.claudeFetching = false
-            self.model.console.refreshingLimits.remove(.claude)
-            guard (try? ClaudeDesktopUsage.login().fingerprint) == login.fingerprint else {
-                self.refreshClaude(frequent: true)
-                return
-            }
-            switch result {
-            case .success(let snapshot):
-                self.model.console.ingest(snapshot)
-                self.model.console.limits.book.save()
-                self.model.console.limitRefreshProblems[.claude] = nil
-                self.model.claudeStatus = "Приложение Claude · обновляется автоматически"
-                Logger(subsystem: "io.github.egorovdnikita.agentpulse", category: "limits").notice("Claude Desktop: лимиты обновлены")
-            case .failure(let failure):
-                if [.unauthorized, .identity, .signedOut, .expired].contains(failure) {
-                    self.model.console.clearLimits(.claude)
-                }
-                if failure == .rateLimited { self.claudeDesktopRetryAt = Date().addingTimeInterval(300) }
-                Logger(subsystem: "io.github.egorovdnikita.agentpulse", category: "limits").notice("Claude Desktop: \(failure.message, privacy: .public)")
-                self.model.claudeStatus = failure.message
-                self.model.console.limitRefreshProblems[.claude] = failure.message
-            }
         }
     }
 
@@ -865,13 +742,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             self.model.console.refreshingLimits.remove(.codex)
             if accepted, self.model.config.console.enabled, self.model.config.console.limits {
                 // Применяем синхронно на главном акторе: переключение не вклинится между проверкой и записью.
-                if let snapshot {
+                let hasWeek = snapshot?.windows.contains { $0.kind == .week } == true
+                if hasWeek, let snapshot {
                     self.model.console.ingest(snapshot)
                     self.model.console.limits.book.save()
                 }
                 let problem = "Не удалось обновить: проверь вход в выбранный профиль Codex"
-                self.model.codexStatus = snapshot == nil ? problem : "Работает"
-                self.model.console.limitRefreshProblems[.codex] = snapshot == nil ? problem : nil
+                self.model.codexStatus = hasWeek ? "Работает" : problem
+                self.model.console.limitRefreshProblems[.codex] = hasWeek ? nil : problem
             }
             // Запросы A→B→C не перекрываются; после A сразу читаем C, без пятиминутного ожидания.
             if self.codexRefresh.pending { self.refreshCodex(force: false) }
@@ -882,32 +760,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let executable = Bundle.main.executableURL else { return nil }
         let wrapper = executable.deletingLastPathComponent().appending(path: StatuslineInstaller.marker)
         return FileManager.default.isExecutableFile(atPath: wrapper.path) ? wrapper.path(percentEncoded: false) : nil
-    }
-
-    func installStatusline() {
-        guard let path = statuslinePath else {
-            showAlert("Не удалось подключить лимиты", "Приложение установлено не полностью. Установи его заново.")
-            return
-        }
-        let alert = NSAlert()
-        alert.messageText = "Подключить лимиты Claude?"
-        alert.informativeText = """
-            Agent Pulse добавит одну запись в настройки Claude Code и сохранит их копию. \
-            Строка состояния Claude Code будет работать как раньше, отключить можно в любой момент.
-
-            Берутся только проценты и время сброса. Claude Code запрашивает свежие лимиты у Claude через свой вход; тексты и файлы не передаются.
-            """
-        alert.addButton(withTitle: "Подключить")
-        alert.addButton(withTitle: "Отмена")
-        NSApp.activate()
-        guard alert.runModal() == .alertFirstButtonReturn else { return }
-        do {
-            try StatuslineInstaller.install(wrapperPath: path)
-            model.statuslineInstalled = true
-            refreshClaude(frequent: true)
-        } catch {
-            showAlert("Не удалось подключить лимиты", "Попробуй ещё раз. Настройки Claude Code не изменились.")
-        }
     }
 
     func uninstallStatusline() {

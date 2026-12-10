@@ -101,7 +101,7 @@ final class ConsoleModel {
     @ObservationIgnored var onShelfPreview: (([URL], Int, Bool) -> Void)?
     var refreshingLimits: Set<LimitService> = []
     var limitRefreshProblems: [LimitService: String] = [:]
-    @ObservationIgnored var onRefreshLimits: ((LimitService) -> Void)?
+    @ObservationIgnored var onRefreshLimits: (() -> Void)?
 
     /// Текст в поле суфлёра.
     var prompterDraft = "" { didSet { schedulePrompterDraftSave() } }
@@ -228,12 +228,13 @@ final class ConsoleModel {
 
     func ingest(_ snapshot: LimitSnapshot) {
         now = Date()
-        apply(limits.book.ingest(snapshot, now: now))
+        apply(limits.ingest(snapshot, now: now))
         refresh(agentWaiting: false)
     }
 
     func markResting(_ service: LimitService) {
         now = Date()
+        guard service == .codex else { return }
         apply(limits.book.markResting(service))
         refresh(agentWaiting: false)
     }

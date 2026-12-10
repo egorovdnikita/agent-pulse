@@ -513,9 +513,9 @@ private struct ConsoleSettings: View {
                     .disabled(!settings.enabled)
             }
             Group {
-                card("Лимиты", "Сколько осталось у Claude и Codex", icon: "chart.pie", tint: Color(nsColor: .systemGreen), isOn: settings.limits, toggle: { app.setLimitsEnabled($0) }) {
+                card("Лимиты", "Недельный расход Codex", icon: "chart.pie", tint: Color(nsColor: .systemGreen), isOn: settings.limits, toggle: { app.setLimitsEnabled($0) }) {
                     ModuleOption {
-                        Button("Подключить в разделе «Агенты»") { app.showSettings(.sources, anchor: "Лимиты") }
+                        Button("Выбрать профиль Codex") { app.showSettings(.sources, anchor: "Лимиты") }
                     }
                 }
                 card("Суфлёр", "Текст под камерой", icon: "text.alignleft", tint: Color(nsColor: .systemOrange), isOn: settings.prompter, toggle: { app.setPrompterEnabled($0) }) {
@@ -615,14 +615,12 @@ private struct SourcesSettings: View {
                     Button("Показать плагин") { app.revealFigmaPlugin() }
                 }
             }
-            SettingsBlock("Лимиты", footnote: "Используется текущий аккаунт приложения Claude; без него — вход Claude Code. Смена аккаунта определяется автоматически. Лимиты обновляются раз в 5 минут, при открытом Пульте — раз в минуту.") {
-                row("Claude", model.statuslineInstalled ? (model.claudeStatus ?? "Проверяю лимиты…") : "Не подключено") {
-                    if model.statuslineInstalled {
+            SettingsBlock("Лимиты", footnote: "Недельный расход выбранного профиля Codex обновляется раз в 5 минут.") {
+                if model.statuslineInstalled {
+                    row("Прежняя строка состояния Claude", "Можно восстановить исходную команду") {
                         Button("Отключить") { app.uninstallStatusline() }
-                    } else {
-                        Button("Подключить") { app.installStatusline() }
                     }
-                }.help(model.statuslineBroken ? "Исходная строка состояния требует переподключения. Автопроверка лимитов через CLI работает независимо от неё." : "Лимиты следуют за входом приложения Claude. macOS может запросить доступ к «Claude Safe Storage».")
+                }
                 row("Codex", model.codexStatus ?? "Ещё не проверялось") { EmptyView() }
                 let homes = CodexAppServer.accountHomes()
                 if !homes.isEmpty {

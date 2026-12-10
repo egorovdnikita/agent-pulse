@@ -4,7 +4,7 @@ import Testing
 @testable import AgentPulse
 
 @Suite @MainActor struct LimitProfileResetTests {
-    @Test func selectingAnotherAccountRemovesBothCodexWindowsAndRestButKeepsClaude() {
+    @Test func selectingAnotherAccountClearsWeeklyUsageAndIgnoresLegacyWindows() {
         let model = ConsoleModel(promo: true)
         let now = Date()
         model.ingest(.init(service: .claude, windows: [.init(kind: .fiveHour, usedPercent: 32, resetsAt: nil)], at: now))
@@ -13,11 +13,11 @@ import Testing
         model.clearLimits(.codex)
         #expect(model.limits.book.snapshots[.codex] == nil)
         #expect(!model.limits.book.resting.contains(.codex))
-        #expect(model.limits.book.reading(.claude, .fiveHour, now: now)?.usedPercent == 32)
+        #expect(model.limits.book.reading(.claude, .fiveHour, now: now) == nil)
         // Новый аккаунт вернул только одно окно — старое недельное не должно примешаться.
         model.ingest(.init(service: .codex, windows: [.init(kind: .fiveHour, usedPercent: 5, resetsAt: nil)], at: now))
         #expect(model.limits.book.reading(.codex, .week, now: now) == nil)
-        #expect(model.limits.book.reading(.codex, .fiveHour, now: now)?.zone == .normal)
+        #expect(model.limits.book.reading(.codex, .fiveHour, now: now) == nil)
     }
     @Test func failedSelectedProfileDoesNotRestorePreviousCachedNumbers() throws {
         let model = ConsoleModel(promo: true)

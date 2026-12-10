@@ -1,30 +1,32 @@
 import Foundation
 
-/// Лимиты: кольца по сервисам, подпись самого тесного окна, вкладка с обоими окнами.
+/// Лимиты: недельный расход выбранного профиля Codex.
 public struct LimitsModule: ConsoleModule {
     public let id = ConsoleModuleID.limits
     public let title = "Нейросети"
     public let accent: UInt32 = 0x34C759
     public var book = LimitsBook()
-    public init(book: LimitsBook = LimitsBook()) { self.book = book }
+    public init(book: LimitsBook = LimitsBook()) {
+        if let snapshot = book.snapshots[.codex] {
+            _ = ingest(snapshot, now: Date())
+        }
+    }
+
+    public mutating func ingest(_ snapshot: LimitSnapshot, now: Date) -> [ToolSignal] {
+        guard snapshot.service == .codex,
+              let week = snapshot.windows.first(where: { $0.kind == .week }) else { return [] }
+        return book.ingest(LimitSnapshot(service: .codex, windows: [week], at: snapshot.at), now: now)
+    }
 
     public func priority(now: Date) -> ConsolePriority? {
-        if LimitService.allCases.contains(where: { book.isCritical($0, now: now) }) { return .limitCritical }
-        return .limitsNormal
+        book.isCritical(.codex, now: now) ? .limitCritical : .limitsNormal
     }
 
     public func capsule(now: Date) -> CapsuleContent {
-        // Все сервисы всегда на месте: нет данных — прочерк, а не пустая капсула.
-        let rings = LimitService.allCases.map { service in
-            // В капсуле всегда пять часов: то, что кончится сегодня. Неделя — на странице.
-            let top = book.reading(service, .fiveHour, now: now)
-            return CapsuleRing(
-                service: service, fraction: top.map { min(1, Double($0.usedPercent) / 100) },
-                zone: top?.zone ?? .normal, stale: top?.stale ?? false
-            )
-        }
-        let top = LimitService.allCases.compactMap { book.tightest($0, now: now) }.max { $0.usedPercent < $1.usedPercent }
-        return CapsuleContent(rings: rings, label: top.map { LimitText.label($0, now: now) } ?? LimitText.noData, labelService: top?.service)
+        let week = book.reading(.codex, .week, now: now)
+        let ring = CapsuleRing(service: .codex, fraction: week.map { Double($0.usedPercent) / 100 },
+                               zone: week?.zone ?? .normal, stale: week?.stale ?? false)
+        return CapsuleContent(rings: [ring], label: week.map { LimitText.label($0, now: now) } ?? LimitText.noData, labelService: .codex)
     }
 
     public mutating func tick(now: Date) -> [ToolSignal] {

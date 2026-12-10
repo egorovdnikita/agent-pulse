@@ -124,6 +124,12 @@ public struct LimitReading: Sendable, Equatable {
     public var zone: LimitZone
     /// Данные старше 30 мин: кольцо приглушено, подпись «давно не обновлялось».
     public var stale: Bool
+
+    public func dailyBudget(now: Date) -> Double? {
+        guard kind == .week, !stale, let resetsAt, resetsAt > now else { return nil }
+        let days = max(1, resetsAt.timeIntervalSince(now) / 86_400)
+        return Double(100 - usedPercent) / days
+    }
 }
 
 /// Лимиты всех сервисов: снимки, зоны с гистерезисом, сброс по времени. Чистая структура — тестируется на виртуальных часах.

@@ -49,10 +49,6 @@ final class PulseModel {
     var hooksInstalled = false
     /// Обёртка statusline стоит: Пульт получает лимиты Claude.
     var statuslineInstalled = false
-    /// Исходная команда в обёртке ссылается на скрипт, которого больше нет.
-    var statuslineBroken = false
-    /// Что с лимитами Codex: для настроек.
-    var claudeStatus: String?
     var codexStatus: String?
     /// Следим ли за журналами Cowork (nil — выключено в настройках).
     var coworkWatching: Bool?
@@ -110,7 +106,6 @@ final class PulseModel {
 
     @ObservationIgnored let console = ConsoleModel()
     /// Агент Codex что-то закончил — лимиты могли измениться.
-    @ObservationIgnored var onClaudeActivity: (() -> Void)?
     @ObservationIgnored var onCodexActivity: (() -> Void)?
     @ObservationIgnored let animator = MascotAnimator()
     @ObservationIgnored var wardrobe = PalWardrobe()
@@ -263,9 +258,7 @@ final class PulseModel {
                 case .signal(let signal):
                     await self.handleSignal(signal)
                 case .limits(let snapshot):
-                    // Старые CLI-сессии продолжают слать statusline после смены аккаунта в Claude.
-                    if snapshot.service == .claude, snapshot.origin != .claudeDesktop,
-                       ClaudeDesktopUsage.isPresent() { continue }
+                    guard snapshot.service == .codex else { continue }
                     self.console.ingest(snapshot)
                     self.console.limits.book.save()
                 case .tick(let now):
@@ -342,7 +335,6 @@ final class PulseModel {
         lastTask = LastTask.updated(lastTask, event: event, session: sessions.first { $0.id == event.sessionId })
         feedAgentSignals(event)
         if event.kind == .rateLimited, let service = LimitService(source: event.source) { console.markResting(service) }
-        if event.kind == .stopped, event.source == .claudeCode || event.agent == "Claude Code" { onClaudeActivity?() }
         if event.kind == .stopped, event.source == .codex || event.agent == "Codex" { onCodexActivity?() }
 
         if (event.kind != .stopped || event.isError), let reaction = MascotStateMapper.reaction(for: event), MascotStateMapper.dominant(sessions)?.id == event.sessionId {

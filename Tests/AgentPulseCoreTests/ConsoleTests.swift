@@ -186,20 +186,30 @@ private func snapshot(_ used: Double, at: Date = t0, service: LimitService = .cl
     @Test func priorityFollowsZones() {
         var module = LimitsModule()
         #expect(module.priority(now: t0) == .limitsNormal)
-        _ = module.book.ingest(snapshot(50), now: t0)
+        _ = module.ingest(snapshot(100), now: t0)
+        _ = module.ingest(snapshot(100, service: .codex), now: t0)
         #expect(module.priority(now: t0) == .limitsNormal)
-        _ = module.book.ingest(snapshot(95), now: t0)
+        _ = module.ingest(.init(service: .codex, windows: [window(.week, 95)], at: t0), now: t0)
         #expect(module.priority(now: t0) == .limitCritical)
     }
 
-    @Test func capsuleShowsFiveHoursOfEachService() {
+    @Test func capsuleShowsOnlyCodexWeek() {
         var module = LimitsModule()
-        _ = module.book.ingest(LimitSnapshot(service: .claude, windows: [window(.fiveHour, 20), window(.week, 76)], at: t0), now: t0)
-        _ = module.book.ingest(snapshot(30, service: .codex), now: t0)
+        _ = module.ingest(.init(service: .codex, windows: [window(.week, 76)], at: t0), now: t0)
         let capsule = module.capsule(now: t0)
-        #expect(capsule.rings.map(\.service) == [.claude, .codex])
-        #expect(capsule.rings[0].fraction == 0.2)
-        #expect(capsule.label.hasPrefix("Claude · 76% · сброс"))
+        #expect(capsule.rings.map(\.service) == [.codex])
+        #expect(capsule.rings.first?.fraction == 0.76)
+        #expect(capsule.label.hasPrefix("Codex · 76% · сброс"))
+    }
+
+    @Test func dailyBudgetUsesRemainingTimeAndCapsLastDay() throws {
+        var module = LimitsModule()
+        _ = module.ingest(.init(service: .codex, windows: [window(.week, 76, in: 2 * 86400)], at: t0), now: t0)
+        let week = try #require(module.book.reading(.codex, .week, now: t0))
+        #expect(week.dailyBudget(now: t0) == 12)
+        #expect(week.dailyBudget(now: t0.addingTimeInterval(1.5 * 86400)) == 24)
+        #expect(week.dailyBudget(now: t0.addingTimeInterval(2 * 86400)) == nil)
+        #expect(module.book.reading(.codex, .week, now: t0.addingTimeInterval(3600))?.dailyBudget(now: t0) == nil)
     }
 }
 
@@ -776,7 +786,7 @@ private func snapshot(_ used: Double, at: Date = t0, service: LimitService = .cl
         let now = Date()
         #expect(module.priority(now: now) == .limitsNormal)
         let rings = module.capsule(now: now).rings
-        #expect(rings.count == LimitService.allCases.count)
+        #expect(rings.count == 1)
         #expect(rings.allSatisfy { $0.fraction == nil })
     }
 
@@ -990,11 +1000,11 @@ private func snapshot(_ used: Double, at: Date = t0, service: LimitService = .cl
     @Test func chosenWindowIsShownInsteadOfTightest() {
         var module = LimitsModule()
         let now = Date()
-        _ = module.book.ingest(LimitSnapshot(service: .claude, windows: [
-            LimitWindow(kind: .fiveHour, usedPercent: 20, resetsAt: now.addingTimeInterval(3600)),
+        _ = module.ingest(LimitSnapshot(service: .codex, windows: [
+            LimitWindow(kind: .fiveHour, usedPercent: 99, resetsAt: now.addingTimeInterval(3600)),
             LimitWindow(kind: .week, usedPercent: 70, resetsAt: now.addingTimeInterval(86_400)),
         ], at: now), now: now)
-        #expect(module.capsule(now: now).rings.first?.figure == "20%")
+        #expect(module.capsule(now: now).rings.first?.figure == "70%")
     }
 }
 
