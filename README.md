@@ -90,7 +90,7 @@ Tests/              Swift Testing
 
 ## Документация
 
-- [Паспорт проекта](CLAUDE.md)
+- [Паспорт проекта](PROJECT.md)
 - [Установка, подключение и удаление](docs/setup.md)
 - [Установка с помощью своего агента](docs/install-for-agent.md)
 - [Приватность](docs/privacy.md)
