@@ -202,6 +202,21 @@ private func snapshot(_ used: Double, at: Date = t0, service: LimitService = .cl
         #expect(capsule.label.hasPrefix("Codex · 76% · сброс"))
     }
 
+    @Test func elapsedWeekRequiresFreshReadingAndResetWithinSevenDays() {
+        let duration: TimeInterval = 7 * 86_400
+        var reading = LimitReading(service: .codex, kind: .week, usedPercent: 12,
+                                   resetsAt: t0.addingTimeInterval(duration), zone: .normal, stale: false)
+        #expect(reading.elapsedWeekFraction(now: t0) == 0)
+        #expect(reading.elapsedWeekFraction(now: t0.addingTimeInterval(duration / 2)) == 0.5)
+        #expect(reading.elapsedWeekFraction(now: t0.addingTimeInterval(duration)) == nil)
+        #expect(reading.elapsedWeekFraction(now: t0.addingTimeInterval(-1)) == nil)
+        reading.stale = true
+        #expect(reading.elapsedWeekFraction(now: t0) == nil)
+        reading.stale = false
+        reading.resetsAt = nil
+        #expect(reading.elapsedWeekFraction(now: t0) == nil)
+    }
+
     @Test func dailyBudgetUsesRemainingTimeAndCapsLastDay() throws {
         var module = LimitsModule()
         _ = module.ingest(.init(service: .codex, windows: [window(.week, 76, in: 2 * 86400)], at: t0), now: t0)

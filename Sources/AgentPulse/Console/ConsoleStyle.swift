@@ -34,8 +34,6 @@ enum ConsoleStyle {
     static let iconOpacity = 0x8C / 255.0
     /// Дорожки ползунков из макета.
     static let track = BoxTokens.Dark.layerSubtle
-    /// Дорожка шкалы спокойнее: это фон, главное в шкале — дуга и число.
-    static let gaugeTrack = track
     static let card = BoxTokens.Dark.raised
     static let button = BoxTokens.Dark.neutralControl
     /// Плитка файла.
@@ -51,10 +49,6 @@ enum ConsoleStyle {
     static let cardGap = BoxTokens.Spacing.v12
     static let splitGap = BoxTokens.Spacing.v4
     static let cardHeader = 22.0
-
-    static let gaugeSize = 120.0
-    static let gaugeLine = 6.0
-    static let gaugeInset = 4.776
 
     /// Открытие с лёгкой отдачей, закрытие без перелёта.
     static func motion(opening: Bool, reduced: Bool) -> Animation {
@@ -150,65 +144,6 @@ struct ServiceMark: View {
             }
         }
         .frame(width: size, height: size)
-    }
-}
-
-/// Открытая дуга на 270°, снизу слева по часовой. Исчерпано — вся дорожка красная.
-struct LimitGauge: View {
-    @Environment(\.promoGaugeReveal) private var reveal
-    let reading: LimitReading?
-    let kind: LimitWindowKind
-    let now: Date
-
-    var body: some View {
-        let progress = reading?.service == reveal?.service ? (reveal?.progress ?? 1) : 1
-        let used = reading.map { min(1, Double($0.usedPercent) / 100) * progress }
-        ZStack {
-            arc(to: 1).stroke(ConsoleStyle.gaugeTrack, style: stroke)
-            if let reading, let used, used > 0 {
-                arc(to: used).stroke(ConsoleStyle.color(reading.zone), style: stroke)
-                    .opacity(reading.stale ? 0.45 : 1)
-            }
-            VStack(spacing: BoxTokens.Spacing.v8) {
-                VStack(spacing: 0) {
-                    Text(reading.map { "\(Int((Double($0.usedPercent) * progress).rounded()))%" } ?? "—")
-                        .font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold))
-                        .foregroundStyle(reading == nil ? ConsoleStyle.caption : ConsoleStyle.text)
-                        .frame(height: BoxTokens.Size.v24)
-                        .opacity(min(1, progress * 4))
-                        .offset(y: 6 * (1 - progress))
-                        .scaleEffect(0.94 + 0.06 * progress)
-                        .blur(radius: 2 * (1 - progress))
-                    Text(kind.title)
-                        .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
-                        .foregroundStyle(ConsoleStyle.caption)
-                        .frame(height: BoxTokens.Size.v16)
-                }
-                Text(bottom)
-                    .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
-                    .foregroundStyle(ConsoleStyle.caption)
-                    .lineLimit(1)
-                    .frame(height: BoxTokens.Size.v16)
-            }
-            .padding(.top, BoxTokens.Spacing.v12)
-        }
-        .frame(width: ConsoleStyle.gaugeSize, height: ConsoleStyle.gaugeSize)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(kind.title): \(reading.map { "использовано \($0.usedPercent)%" } ?? LimitText.noData)")
-    }
-
-    private var stroke: StrokeStyle { StrokeStyle(lineWidth: ConsoleStyle.gaugeLine, lineCap: .round) }
-
-    private var bottom: String {
-        guard let reading else { return "—" }
-        return LimitText.gaugeReset(reading, now: now)
-    }
-
-    private func arc(to fraction: Double) -> some Shape {
-        Circle()
-            .inset(by: ConsoleStyle.gaugeInset)
-            .trim(from: 0, to: 0.75 * min(max(fraction, 0), 1))
-            .rotation(.degrees(135))
     }
 }
 

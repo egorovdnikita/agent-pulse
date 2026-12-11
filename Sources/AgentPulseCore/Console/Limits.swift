@@ -125,6 +125,14 @@ public struct LimitReading: Sendable, Equatable {
     /// Данные старше 30 мин: кольцо приглушено, подпись «давно не обновлялось».
     public var stale: Bool
 
+    public func elapsedWeekFraction(now: Date) -> Double? {
+        guard kind == .week, !stale, let resetsAt else { return nil }
+        let duration: TimeInterval = 7 * 86_400
+        let remaining = resetsAt.timeIntervalSince(now)
+        guard remaining > 0, remaining <= duration else { return nil }
+        return 1 - remaining / duration
+    }
+
     public func dailyBudget(now: Date) -> Double? {
         guard kind == .week, !stale, let resetsAt, resetsAt > now else { return nil }
         let days = max(1, resetsAt.timeIntervalSince(now) / 86_400)
