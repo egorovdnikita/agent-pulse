@@ -27,6 +27,17 @@ final class ConsoleModel {
         }
     }
 
+    private(set) var dailyUsage = CodexDailyUsage(profile: .init(executable: nil, home: nil))
+
+    func selectUsageProfile(_ profile: CodexLimitsRefresh.Profile) {
+        dailyUsage = promoMode ? CodexDailyUsage(profile: profile) : CodexDailyUsage.load(profile: profile)
+    }
+
+    func recordDailyUsage(_ snapshot: LimitSnapshot) {
+        dailyUsage.record(snapshot)
+        if !promoMode { dailyUsage.save() }
+    }
+
     private(set) var limits: LimitsModule
     private(set) var prompter = PrompterModule()
     private(set) var dictation = DictationModule()

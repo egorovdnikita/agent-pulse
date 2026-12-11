@@ -601,6 +601,18 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(alignment: .bottom, spacing: BoxTokens.Spacing.v16) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(height: 76)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v16) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": "HStack(spacing: BoxTokens.Spacing.v16) {"
   },
   {
@@ -614,6 +626,10 @@
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": "ConsoleActionButton(title: \"Настроить профиль Codex\", color: ConsoleStyle.green) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".frame(height: 76)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -645,10 +661,6 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".foregroundStyle(ConsoleStyle.caption)"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": "Capsule().fill(ConsoleStyle.track)"
   },
   {
@@ -670,6 +682,10 @@
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": ".frame(height: BoxTokens.Size.v8)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -806,6 +822,58 @@
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": ".animation(model.director.quietChange ? nil : ConsoleStyle.motion(opening: true, reduced: reduce), value: model.capsuleWidth)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": "Text(\"Расход по дням\").font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold))"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": "Text(\"Собираем данные\").foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": "HStack(alignment: .bottom, spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": "VStack(spacing: 1) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": ".foregroundStyle(highest ? ConsoleStyle.green : ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": "RoundedRectangle(cornerRadius: 2)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": ".fill(highest ? ConsoleStyle.green : ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": ".frame(width: 14, height: peak > 0 ? 23 * (day.used ?? 0) / peak : 0)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": ".foregroundStyle(ConsoleStyle.caption)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": ".font(ConsoleStyle.noteFont)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": ".frame(maxWidth: .infinity)"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
+    "code": ".frame(maxWidth: .infinity, alignment: .leading)"
   },
   {
     "file": "Sources/AgentPulse/Console/PrompterPanel.swift",

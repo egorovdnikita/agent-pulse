@@ -3,7 +3,7 @@ import Foundation
 /// Один запрос за раз. Смена профиля отменяет право старого ответа менять Пульт,
 /// а последнее выбранное значение ждёт освобождения транспорта.
 public struct CodexLimitsRefresh: Sendable {
-    public struct Profile: Equatable, Sendable {
+    public struct Profile: Codable, Equatable, Sendable {
         public let executable: String?
         public let home: String?
         public init(executable: String?, home: String?) {

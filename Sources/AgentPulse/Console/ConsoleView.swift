@@ -172,7 +172,12 @@ private struct LimitsTab: View {
                 .frame(height: ConsoleStyle.cardHeader)
                 if let week {
                     Spacer(minLength: 0)
-                    usage(week)
+                    HStack(alignment: .bottom, spacing: BoxTokens.Spacing.v16) {
+                        usage(week)
+                        Divider()
+                        DailyUsageChart(history: model.dailyUsage, now: model.now)
+                    }
+                    .frame(height: 76)
                     Spacer(minLength: 0)
                     HStack(spacing: BoxTokens.Spacing.v16) {
                         metric("Осталось", "\(100 - week.usedPercent)%")
@@ -188,11 +193,17 @@ private struct LimitsTab: View {
                     }
                     .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {
-                        Text("Пока нет данных о недельном лимите")
-                            .font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold))
-                        ConsoleActionButton(title: "Настроить профиль Codex", color: ConsoleStyle.green) {
-                            model.onOpenSettings?("Лимиты")
+                    HStack(spacing: BoxTokens.Spacing.v16) {
+                        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {
+                            Text("Пока нет данных о недельном лимите")
+                                .font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold))
+                            ConsoleActionButton(title: "Настроить профиль Codex", color: ConsoleStyle.green) {
+                                model.onOpenSettings?("Лимиты")
+                            }
+                        }
+                        if model.dailyUsage.days(ending: model.now).contains(where: { $0.used != nil }) {
+                            DailyUsageChart(history: model.dailyUsage, now: model.now)
+                                .frame(height: 76)
                         }
                     }
                     .frame(maxHeight: .infinity, alignment: .center)
@@ -214,10 +225,7 @@ private struct LimitsTab: View {
                         .font(ConsoleStyle.font(BoxTokens.FontSize.v32, .semibold)).monospacedDigit()
                     Text("израсходовано").foregroundStyle(ConsoleStyle.caption)
                     Spacer()
-                    if let elapsed {
-                        Text("│ Прошло \(Int((elapsed * 100).rounded()))% недели")
-                            .foregroundStyle(ConsoleStyle.caption)
-                    }
+
                 }
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
@@ -232,6 +240,10 @@ private struct LimitsTab: View {
                     }
                 }
                 .frame(height: BoxTokens.Size.v8)
+                if let elapsed {
+                    Text("Прошло \(Int((elapsed * 100).rounded()))% недели")
+                        .foregroundStyle(ConsoleStyle.caption)
+                }
             }
             .opacity(week.stale ? 0.6 : 1)
             .contentShape(Rectangle())

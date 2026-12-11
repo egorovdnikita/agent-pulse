@@ -360,6 +360,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let now = Date()
         // Сначала пустая капсула: без данных тоже должно быть понятно.
         ConsoleSheet.renderCapsule(console, to: folder.appending(path: "capsule-empty.png"))
+        // Два наблюдения в каждый завершённый демодень дают измеримый дневной прирост.
+        let today = Calendar.current.startOfDay(for: now)
+        let demoReset = today.addingTimeInterval(-2 * 86_400)
+        var used = 0.0
+        for (index, gain) in [5.0, 3, 12, 4, 8, 2].enumerated() {
+            guard let day = Calendar.current.date(byAdding: .day, value: index - 6, to: today) else { continue }
+            if index == 4 { used = 0 }
+            let reset = index < 4 ? demoReset : demoReset.addingTimeInterval(7 * 86_400)
+            for (hour, value) in [(8, used), (18, used + gain)] {
+                console.recordDailyUsage(.init(service: .codex, windows: [
+                    .init(kind: .week, usedPercent: value, resetsAt: reset)
+                ], at: day.addingTimeInterval(Double(hour) * 3600)))
+            }
+            used += gain
+        }
         console.ingest(LimitSnapshot(service: .codex, windows: [
             LimitWindow(kind: .week, usedPercent: 12, resetsAt: now.addingTimeInterval(5 * 86_400)),
         ], at: now))
@@ -723,6 +738,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if codexRefresh.select(profile) {
             // В том числе первый запуск: кеш без подтверждённого профиля нельзя показывать как его лимиты.
             model.console.clearLimits(.codex)
+            model.console.selectUsageProfile(profile)
             model.codexStatus = "Проверяю выбранный профиль…"
             model.console.limitRefreshProblems[.codex] = nil
         }
@@ -744,6 +760,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 // Применяем синхронно на главном акторе: переключение не вклинится между проверкой и записью.
                 let hasWeek = snapshot?.windows.contains { $0.kind == .week } == true
                 if hasWeek, let snapshot {
+                    self.model.console.recordDailyUsage(snapshot)
                     self.model.console.ingest(snapshot)
                     self.model.console.limits.book.save()
                 }
