@@ -256,11 +256,12 @@ private struct LimitsTab: View {
     }
 
     private func metric(_ title: String, _ value: String?) -> some View {
-        ConsoleCard(fills: false, padding: BoxTokens.Spacing.v12, radius: BoxTokens.Radius.v16) {
+        ConsoleCard(fills: false, padding: BoxTokens.Spacing.v8, radius: BoxTokens.Radius.v16) {
             VStack(alignment: .leading, spacing: 0) {
                 Text(title).foregroundStyle(ConsoleStyle.caption)
                 Text(value ?? "—").font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold)).monospacedDigit()
             }
+            .padding(.horizontal, BoxTokens.Spacing.v4)
         }
     }
 }

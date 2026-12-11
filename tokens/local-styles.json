@@ -689,7 +689,7 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "ConsoleCard(fills: false, padding: BoxTokens.Spacing.v12, radius: BoxTokens.Radius.v16) {"
+    "code": "ConsoleCard(fills: false, padding: BoxTokens.Spacing.v8, radius: BoxTokens.Radius.v16) {"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -702,6 +702,10 @@
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": "Text(value ?? \"—\").font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold)).monospacedDigit()"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": ".padding(.horizontal, BoxTokens.Spacing.v4)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
