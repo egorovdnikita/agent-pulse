@@ -28,7 +28,7 @@ struct DailyUsageChart: View {
                             Text(value ?? "—")
                                 .foregroundStyle(highest ? ConsoleStyle.green : ConsoleStyle.caption)
                             RoundedRectangle(cornerRadius: 2)
-                                .fill(highest ? ConsoleStyle.green : ConsoleStyle.caption)
+                                .fill(highest ? ConsoleStyle.green : ConsoleStyle.subtle)
                                 .frame(width: BoxTokens.Size.v20, height: peak > 0 ? max(0, plot.size.height - 36) * (day.used ?? 0) / peak : 0)
                             Text(day.date.formatted(.dateTime.weekday(.abbreviated).locale(Locale(identifier: "ru_RU"))))
                                 .foregroundStyle(ConsoleStyle.caption)

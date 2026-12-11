@@ -290,14 +290,16 @@ public enum LimitText {
     }
 
     /// Обратный отсчёт: «через 2 ч 14 мин», «через 3 д 4 ч», «меньше минуты».
-    public static func countdown(_ date: Date, now: Date) -> String {
+    public static func countdown(_ date: Date, now: Date, compact: Bool = false) -> String {
         let minutes = Int(date.timeIntervalSince(now) / 60)
         if minutes < 1 { return "меньше минуты" }
         let (hours, rest) = minutes.quotientAndRemainder(dividingBy: 60)
-        if hours == 0 { return "через \(rest) мин" }
+        let prefix = compact ? "" : "через "
+        let gap = compact ? "" : " "
+        if hours == 0 { return "\(prefix)\(rest)\(gap)мин" }
         let (days, hoursLeft) = hours.quotientAndRemainder(dividingBy: 24)
-        if days == 0 { return rest == 0 ? "через \(hours) ч" : "через \(hours) ч \(rest) мин" }
-        return hoursLeft == 0 ? "через \(days) д" : "через \(days) д \(hoursLeft) ч"
+        if days == 0 { return rest == 0 ? "\(prefix)\(hours)\(gap)ч" : "\(prefix)\(hours)\(gap)ч \(rest)\(gap)мин" }
+        return hoursLeft == 0 ? "\(prefix)\(days)\(gap)д" : "\(prefix)\(days)\(gap)д \(hoursLeft)\(gap)ч"
     }
 }
 

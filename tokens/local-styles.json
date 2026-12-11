@@ -569,10 +569,6 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "VStack(spacing: ConsoleStyle.splitGap) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": "HStack(spacing: ConsoleStyle.splitGap) {"
   },
   {
@@ -590,10 +586,6 @@
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": "Text(\"Codex\").font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "Text(\"Недельный лимит\").foregroundStyle(ConsoleStyle.caption)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -621,10 +613,6 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "HStack(spacing: ConsoleStyle.splitGap) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": ".font(ConsoleStyle.noteFont)"
   },
   {
@@ -637,15 +625,7 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "HStack(alignment: .firstTextBaseline, spacing: BoxTokens.Spacing.v8) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v32, .semibold)).monospacedDigit()"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "Text(\"израсходовано\").foregroundStyle(ConsoleStyle.caption)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -686,26 +666,6 @@
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": "}.padding(BoxTokens.Spacing.v16).frame(width: 320)"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "ConsoleCard(fills: false, padding: BoxTokens.Spacing.v8, radius: BoxTokens.Radius.v16) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "VStack(alignment: .leading, spacing: 0) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "Text(title).foregroundStyle(ConsoleStyle.caption)"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "Text(value ?? \"—\").font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold)).monospacedDigit()"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".padding(.horizontal, BoxTokens.Spacing.v4)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -845,7 +805,7 @@
   },
   {
     "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
-    "code": ".fill(highest ? ConsoleStyle.green : ConsoleStyle.caption)"
+    "code": ".fill(highest ? ConsoleStyle.green : ConsoleStyle.subtle)"
   },
   {
     "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",

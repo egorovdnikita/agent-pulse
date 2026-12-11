@@ -114,6 +114,7 @@ private func snapshot(_ used: Double, at: Date = t0, service: LimitService = .cl
         #expect(LimitText.countdown(t0.addingTimeInterval(134 * 60), now: t0) == "через 2 ч 14 мин")
         #expect(LimitText.countdown(t0.addingTimeInterval(120 * 60), now: t0) == "через 2 ч")
         #expect(LimitText.countdown(t0.addingTimeInterval(76 * 3600), now: t0) == "через 3 д 4 ч")
+        #expect(LimitText.countdown(t0.addingTimeInterval(119 * 3600), now: t0, compact: true) == "4д 23ч")
     }
 }
 
