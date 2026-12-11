@@ -48,7 +48,6 @@ enum ConsoleStyle {
     static let cardPadding = BoxTokens.Spacing.v16
     static let cardGap = BoxTokens.Spacing.v12
     static let splitGap = BoxTokens.Spacing.v4
-    static let cardHeader = 22.0
 
     /// Открытие с лёгкой отдачей, закрытие без перелёта.
     static func motion(opening: Bool, reduced: Bool) -> Animation {

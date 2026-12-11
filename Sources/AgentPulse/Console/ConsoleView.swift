@@ -150,64 +150,58 @@ private struct LimitsTab: View {
 
     var body: some View {
         let week = model.limits.book.reading(.codex, .week, now: model.now)
-        ConsoleCard {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: BoxTokens.Spacing.v8) {
-                    ServiceMark(service: .codex, size: 17)
-                    Text("Codex").font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))
-                    Text("Недельный лимит").foregroundStyle(ConsoleStyle.caption)
-                    Spacer()
-                    if let week {
-                        Text(week.stale ? "Устарело" : "Свежие данные")
-                            .foregroundStyle(ConsoleStyle.caption)
-                    }
-                    Button { model.onRefreshLimits?() } label: {
-                        ConsoleAsset(name: "refresh", width: 16, height: 16, tint: ConsoleStyle.text)
-                    }
-                    .buttonStyle(ConsolePressStyle())
-                    .disabled(model.refreshingLimits.contains(.codex))
-                    .accessibilityLabel("Обновить лимит Codex")
-                    .help(model.limitRefreshProblems[.codex] ?? "Обновить лимит Codex")
-                }
-                .frame(height: ConsoleStyle.cardHeader)
-                if let week {
-                    Spacer(minLength: 0)
-                    HStack(alignment: .bottom, spacing: BoxTokens.Spacing.v16) {
-                        usage(week)
-                        Divider()
-                        DailyUsageChart(history: model.dailyUsage, now: model.now)
-                    }
-                    .frame(height: 76)
-                    Spacer(minLength: 0)
-                    HStack(spacing: BoxTokens.Spacing.v16) {
-                        metric("Осталось", "\(100 - week.usedPercent)%")
-                        Divider()
-                        metric("Бюджет на день", week.dailyBudget(now: model.now).map {
-                            $0.formatted(.number.locale(Locale(identifier: "ru_RU")).precision(.fractionLength(0...1))) + "%"
-                        })
-                        .help("Остаток недельного лимита, равномерно распределённый до сброса")
-                        Divider()
-                        metric("До сброса", week.resetsAt.map {
-                            LimitText.countdown($0, now: model.now).replacingOccurrences(of: "через ", with: "")
-                        })
-                    }
-                    .fixedSize(horizontal: false, vertical: true)
-                } else {
-                    HStack(spacing: BoxTokens.Spacing.v16) {
-                        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {
+        VStack(spacing: ConsoleStyle.splitGap) {
+            HStack(spacing: ConsoleStyle.splitGap) {
+                ConsoleCard(padding: BoxTokens.Spacing.v12) {
+                    VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {
+                        HStack(spacing: BoxTokens.Spacing.v6) {
+                            ServiceMark(service: .codex, size: 16)
+                            Text("Codex").font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))
+                            Text("Недельный лимит").foregroundStyle(ConsoleStyle.caption)
+                            Spacer(minLength: 0)
+                            if let week {
+                                Text(week.stale ? "Устарело" : "Свежие").foregroundStyle(ConsoleStyle.caption)
+                            }
+                            Button { model.onRefreshLimits?() } label: {
+                                ConsoleAsset(name: "refresh", width: 16, height: 16, tint: ConsoleStyle.text)
+                                    .frame(width: 24, height: 24)
+                            }
+                            .buttonStyle(ConsolePressStyle())
+                            .disabled(model.refreshingLimits.contains(.codex))
+                            .accessibilityLabel("Обновить лимит Codex")
+                            .help(model.limitRefreshProblems[.codex] ?? "Обновить лимит Codex")
+                        }
+                        Spacer(minLength: 0)
+                        if let week {
+                            usage(week)
+                        } else {
                             Text("Пока нет данных о недельном лимите")
-                                .font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold))
+                                .font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))
                             ConsoleActionButton(title: "Настроить профиль Codex", color: ConsoleStyle.green) {
                                 model.onOpenSettings?("Лимиты")
                             }
-                        }
-                        if model.dailyUsage.days(ending: model.now).contains(where: { $0.used != nil }) {
-                            DailyUsageChart(history: model.dailyUsage, now: model.now)
-                                .frame(height: 76)
+                            Spacer(minLength: 0)
                         }
                     }
-                    .frame(maxHeight: .infinity, alignment: .center)
                 }
+                if week != nil || model.dailyUsage.days(ending: model.now).contains(where: { $0.used != nil }) {
+                    ConsoleCard(padding: BoxTokens.Spacing.v12) {
+                        DailyUsageChart(history: model.dailyUsage, now: model.now)
+                    }
+                }
+            }
+            if let week {
+                HStack(spacing: ConsoleStyle.splitGap) {
+                    metric("Осталось", "\(100 - week.usedPercent)%")
+                    metric("Бюджет на день", week.dailyBudget(now: model.now).map {
+                        $0.formatted(.number.locale(Locale(identifier: "ru_RU")).precision(.fractionLength(0...1))) + "%"
+                    })
+                    .help("Остаток недельного лимита, равномерно распределённый до сброса")
+                    metric("До сброса", week.resetsAt.map {
+                        LimitText.countdown($0, now: model.now).replacingOccurrences(of: "через ", with: "")
+                    })
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
         }
         .font(ConsoleStyle.noteFont)
@@ -225,7 +219,6 @@ private struct LimitsTab: View {
                         .font(ConsoleStyle.font(BoxTokens.FontSize.v32, .semibold)).monospacedDigit()
                     Text("израсходовано").foregroundStyle(ConsoleStyle.caption)
                     Spacer()
-
                 }
                 GeometryReader { proxy in
                     ZStack(alignment: .leading) {
@@ -263,11 +256,12 @@ private struct LimitsTab: View {
     }
 
     private func metric(_ title: String, _ value: String?) -> some View {
-        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {
-            Text(title).foregroundStyle(ConsoleStyle.caption)
-            Text(value ?? "—").font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold)).monospacedDigit()
+        ConsoleCard(fills: false, padding: BoxTokens.Spacing.v12, radius: BoxTokens.Radius.v16) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).foregroundStyle(ConsoleStyle.caption)
+                Text(value ?? "—").font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold)).monospacedDigit()
+            }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

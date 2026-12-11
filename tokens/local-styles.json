@@ -233,10 +233,6 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
-    "code": "static let cardHeader = 22.0"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleStyle.swift",
     "code": "static func font(_ size: Double, _ weight: Font.Weight = .regular) -> Font {"
   },
   {
@@ -573,11 +569,23 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "VStack(alignment: .leading, spacing: 0) {"
+    "code": "VStack(spacing: ConsoleStyle.splitGap) {"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "HStack(spacing: BoxTokens.Spacing.v8) {"
+    "code": "HStack(spacing: ConsoleStyle.splitGap) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "ConsoleCard(padding: BoxTokens.Spacing.v12) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "HStack(spacing: BoxTokens.Spacing.v6) {"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -589,7 +597,7 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".foregroundStyle(ConsoleStyle.caption)"
+    "code": "Text(week.stale ? \"Устарело\" : \"Свежие\").foregroundStyle(ConsoleStyle.caption)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -597,31 +605,11 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".frame(height: ConsoleStyle.cardHeader)"
+    "code": ".frame(width: 24, height: 24)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "HStack(alignment: .bottom, spacing: BoxTokens.Spacing.v16) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".frame(height: 76)"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "HStack(spacing: BoxTokens.Spacing.v16) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "HStack(spacing: BoxTokens.Spacing.v16) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold))"
+    "code": ".font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -629,11 +617,11 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".frame(height: 76)"
+    "code": "ConsoleCard(padding: BoxTokens.Spacing.v12) {"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".frame(maxHeight: .infinity, alignment: .center)"
+    "code": "HStack(spacing: ConsoleStyle.splitGap) {"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -701,7 +689,11 @@
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {"
+    "code": "ConsoleCard(fills: false, padding: BoxTokens.Spacing.v12, radius: BoxTokens.Radius.v16) {"
+  },
+  {
+    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
+    "code": "VStack(alignment: .leading, spacing: 0) {"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -710,10 +702,6 @@
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
     "code": "Text(value ?? \"—\").font(ConsoleStyle.font(BoxTokens.FontSize.v20, .semibold)).monospacedDigit()"
-  },
-  {
-    "file": "Sources/AgentPulse/Console/ConsoleView.swift",
-    "code": ".frame(maxWidth: .infinity, alignment: .leading)"
   },
   {
     "file": "Sources/AgentPulse/Console/ConsoleView.swift",
@@ -829,7 +817,7 @@
   },
   {
     "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
-    "code": "Text(\"Расход по дням\").font(ConsoleStyle.font(BoxTokens.FontSize.v12, .semibold))"
+    "code": "Text(\"Расход по дням\").font(ConsoleStyle.font(BoxTokens.FontSize.v14, .semibold))"
   },
   {
     "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
@@ -857,7 +845,7 @@
   },
   {
     "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
-    "code": ".frame(width: 14, height: peak > 0 ? 23 * (day.used ?? 0) / peak : 0)"
+    "code": ".frame(width: BoxTokens.Size.v20, height: peak > 0 ? max(0, plot.size.height - 36) * (day.used ?? 0) / peak : 0)"
   },
   {
     "file": "Sources/AgentPulse/Console/DailyUsageChart.swift",
