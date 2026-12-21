@@ -11,14 +11,14 @@ private final class ConsoleHostingView<Content: View>: NSHostingView<Content> {
     var acceptsFiles: (() -> Bool)?
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        guard acceptsFiles?() == true, !DroppedFiles.urls(sender).isEmpty else { return [] }
+        guard !(sender.draggingSource is ShelfDragView), acceptsFiles?() == true, !DroppedFiles.urls(sender).isEmpty else { return [] }
         onDropTarget?(true)
         return .copy
     }
 
     // Без этого ответ на движение даёт сам NSHostingView и отказывает: файл нельзя бросить.
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        acceptsFiles?() == true && !DroppedFiles.urls(sender).isEmpty ? .copy : []
+        !(sender.draggingSource is ShelfDragView) && acceptsFiles?() == true && !DroppedFiles.urls(sender).isEmpty ? .copy : []
     }
 
     override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool { true }
@@ -27,6 +27,7 @@ private final class ConsoleHostingView<Content: View>: NSHostingView<Content> {
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         onDropTarget?(false)
+        guard !(sender.draggingSource is ShelfDragView) else { return false }
         let urls = DroppedFiles.urls(sender)
         onDrop?(urls)
         return !urls.isEmpty
@@ -71,7 +72,7 @@ final class ConsolePanel: NSPanel {
         host.registerForDraggedTypes([.fileURL])
         host.acceptsFiles = { [weak model] in model?.shelfEnabled == true }
         host.onDropTarget = { [weak model] on in model?.dropTargeted = on }
-        host.onDrop = { [weak model] urls in model?.addToShelf(urls) }
+        host.onDrop = { [weak model] urls in model?.dropOnShelf(urls) }
         contentView = host
         model.onShelfPreview = { [weak self] urls, index, toggle in self?.showShelfPreview(urls, index: index, toggle: toggle) }
         // Изменили размер Dock или скрыли его: система сдвинула видимую область, Пульт идёт за ней.
@@ -214,12 +215,16 @@ final class ConsolePanel: NSPanel {
 
     /// ⌘A и Delete на странице «Файлы»: выделить всё и убрать выбранное.
     private func handleShelfKey(_ event: NSEvent) -> Bool {
-        guard model.tab == .shelf else { return false }
+        guard model.shelfEnabled else { return false }
+        if event.keyCode == 53, model.activeStack != nil {
+            model.showStack(nil)
+            return true
+        }
         guard !(firstResponder is NSTextView) else { return false }
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock)
         let navigationFlags = flags.subtracting([.function, .numericPad])
         if navigationFlags.isEmpty || navigationFlags == .shift,
-           let step = [123: -1, 124: 1, 125: 7, 126: -7][Int(event.keyCode)] {
+           let step = [123: -1, 124: 1, 125: ConsoleLayout.shelfColumns, 126: -ConsoleLayout.shelfColumns][Int(event.keyCode)] {
             model.moveShelfSelection(by: step, extending: navigationFlags == .shift)
             return true
         }

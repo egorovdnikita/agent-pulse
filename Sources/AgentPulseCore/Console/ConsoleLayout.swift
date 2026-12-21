@@ -48,8 +48,12 @@ public enum ConsoleLayout {
     public static let activeWidth = 240.0
     // Вся Библиотека без прокрутки: три строки по семь карточек и панель действий.
     public static let expandedWidth = 640.0
-    public static let pageHeight = 3 * 104.0 + 2 * 8 + 46
-    public static let expandedHeight = 8 + 30 + 4 + pageHeight + 8
+    public static let shelfColumns = 7
+    public static func libraryHeight(cards: Int) -> Double {
+        let rows = (cards + shelfColumns - 1) / shelfColumns
+        // Заголовок и отступы 50, действия 46, карточки 104, между рядами 8.
+        return max(242, 50 + 46 + Double(rows) * 112 - 8)
+    }
     /// Запас окна: пружина формы слегка заходит за её размер, и край не должен обрезаться.
     public static let overshoot = 40.0
     /// Наименьший зазор между панелью и капсулой, если Dock скрыт.

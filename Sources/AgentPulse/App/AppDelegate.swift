@@ -349,13 +349,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         console.ingest(LimitSnapshot(service: .codex, windows: [
             LimitWindow(kind: .week, usedPercent: 12, resetsAt: now.addingTimeInterval(5 * 86_400)),
         ], at: now))
-        console.addToShelf(["Договор.pdf", "Доклад.key", "Бюджет на год.xlsx", "План.docx", "Архив.zip", "hosts"].map { URL(filePath: "/tmp/\($0)") })
-        ConsoleSheet.render(console, app: self, to: folder)
-        // Длинное: ничего не должно вылезать за край.
-        let long = "Очень длинное название, которое не помещается ни в одну строку и проверяет обрезку текста"
-        console.addToShelf((1...16).map { URL(filePath: "/tmp/\(long) номер \($0).pdf") })
-        ConsoleSheet.renderStress(console, to: folder)
-        exit(0)
+        Task {
+            await ConsoleSheet.render(console, to: folder)
+            exit(0)
+        }
     }
 
     private func startDictation() {

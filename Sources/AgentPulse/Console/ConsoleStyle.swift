@@ -315,32 +315,53 @@ struct ThinSlider: View {
 /// Отрисовка Пульта в файлы: `--console-sheet папка`. Окна не показываются, проверять можно при любом экране.
 @MainActor
 enum ConsoleSheet {
-    static func render(_ model: ConsoleModel, app: AppDelegate, to folder: URL) {
+    static func render(_ model: ConsoleModel, to folder: URL) async {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         write(CapsulePreview(model: model), size: CGSize(width: model.capsuleWidth + 16, height: 48), to: folder.appending(path: "capsule.png"))
         model.showPanelNow()
-        let panel = CGSize(width: ConsoleLayout.expandedWidth + 16, height: ConsoleLayout.expandedHeight + 16)
+        var panel: CGSize { CGSize(width: ConsoleLayout.expandedWidth + 16, height: model.libraryHeight + 16) }
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let directory = root.appending(path: "Макеты", directoryHint: .isDirectory)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let examples = ["Обзор", "Экран", "Окно", "Снимок", "Фото"]
+        let images = examples.map { root.appending(path: $0 + ".png") }
+        for (i, file) in images.enumerated() {
+            let size = i == 1 ? CGSize(width: 120, height: 220) : CGSize(width: 240, height: 160)
+            let image = NSImage(size: size, flipped: false) { rect in
+                let colors: [NSColor] = [.systemOrange, .systemTeal, .systemBlue, .systemPurple, .systemPink]
+                NSGradient(starting: colors[i], ending: colors[(i + 1) % colors.count])?.draw(in: rect, angle: 45)
+                NSColor.white.withAlphaComponent(0.75).setFill()
+                NSBezierPath(ovalIn: CGRect(x: 24, y: 30, width: 66, height: 66)).fill()
+                return true
+            }
+            if let data = image.tiffRepresentation {
+                try? NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:])?.write(to: file)
+            }
+        }
+        model.addToShelf(["Договор.pdf", "Бюджет.xlsx", "План.docx"].map { root.appending(path: $0) } + images + [directory])
+        for _ in 0..<40 where model.shelfPreviews.count < images.count { try? await Task.sleep(for: .milliseconds(100)) }
+        model.stackShelf(Array(images.suffix(2)), on: images[2])
+        model.clearShelfSelection()
         write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf.png"))
+        model.openShelfFiles(from: images[4])
+        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "stack.png"))
+        model.showStack(nil)
         // Выделенные файлы.
         model.tab = .shelf
         model.selectAllShelf()
         write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf-selected.png"))
         model.clearShelfSelection()
-
-
         model.clearShelf()
         write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf-empty.png"))
+        let long = "Очень длинное название для проверки обрезки текста"
+        model.addToShelf((1...ShelfModule.capacity).map { root.appending(path: "\(long) номер \($0).pdf") })
+        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "stress-shelf.png"))
     }
 
     static func renderCapsule(_ model: ConsoleModel, to url: URL) {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         write(CapsulePreview(model: model), size: CGSize(width: model.capsuleWidth + 16, height: 48), to: url)
-    }
-
-    static func renderStress(_ model: ConsoleModel, to folder: URL) {
-        model.showPanelNow()
-        let panel = CGSize(width: ConsoleLayout.expandedWidth + 16, height: ConsoleLayout.expandedHeight + 16)
-        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "stress-shelf.png"))
     }
 
     private static func write(_ view: some View, size: CGSize, to url: URL) {

@@ -148,10 +148,15 @@ private struct LibraryHeader: View {
 
     var body: some View {
         HStack(spacing: BoxTokens.Spacing.v8) {
-            Text("Библиотека")
+            if model.activeStack != nil {
+                Button("‹ Библиотека") { model.showStack(nil) }
+                    .buttonStyle(.plain).foregroundStyle(ConsoleStyle.accent)
+                    .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))
+            }
+            Text(model.activeStack == nil ? "Библиотека" : "Стопка")
                 .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .semibold))
                 .foregroundStyle(ConsoleStyle.text)
-            Text("\(model.shelf.items.count) / \(ShelfModule.capacity)")
+            Text(model.activeStack == nil ? "\(model.shelf.items.count) / \(ShelfModule.capacity)" : "\(model.shelfOrder.count)")
                 .font(ConsoleStyle.noteFont)
                 .foregroundStyle(ConsoleStyle.caption)
             Spacer(minLength: 0)
@@ -190,13 +195,13 @@ private struct ExpandedBody: View {
             }
             .padding(.horizontal, ConsoleStyle.inset)
             .transaction { $0.animation = nil }
-            .frame(height: ConsoleLayout.pageHeight, alignment: .topLeading)
+            .frame(height: model.libraryHeight - 50, alignment: .topLeading)
             .padding(.top, BoxTokens.Spacing.v4)
             .clipped()
         }
         .opacity(model.contentShown ? 1 : 0)
         .animation(ConsoleStyle.contentMotion(appearing: model.contentShown, reduced: reduce), value: model.contentShown)
-        .frame(width: ConsoleLayout.expandedWidth, height: ConsoleLayout.expandedHeight, alignment: .topLeading)
+        .frame(width: ConsoleLayout.expandedWidth, height: model.libraryHeight, alignment: .topLeading)
     }
 
 }
@@ -212,14 +217,14 @@ private struct PanelSurface<Content: View>: View {
         let open = model.panelOpen
         let alignment: Alignment = model.onLeft ? .bottomLeading : .bottomTrailing
         let width = open ? ConsoleLayout.expandedWidth : model.capsuleWidth
-        let height = open ? ConsoleLayout.expandedHeight : model.capsuleHeight
+        let height = open ? model.libraryHeight : model.capsuleHeight
         let radius = open ? ConsoleStyle.surfaceRadius : model.capsuleHeight / 2
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         ZStack(alignment: alignment) {
             shape.fill(ConsoleStyle.surface).frame(width: width, height: height)
             content.mask(alignment: alignment) { shape.frame(width: width, height: height) }
         }
-        .frame(width: ConsoleLayout.expandedWidth, height: ConsoleLayout.expandedHeight, alignment: alignment)
+        .frame(width: ConsoleLayout.expandedWidth, height: model.libraryHeight, alignment: alignment)
         .offset(y: open ? 0 : model.expandedGap + model.capsuleHeight)
         .animation(model.director.quietChange ? nil : ConsoleStyle.panelMotion(opening: open, reduced: reduce), value: open)
     }

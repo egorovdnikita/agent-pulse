@@ -6,6 +6,10 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     public var name: String { url.lastPathComponent }
     private var bookmark: Data?
     private var pinned: Bool?
+    public fileprivate(set) var stackID: UUID?
+    private var directory: Bool?
+    public var isDirectory: Bool { directory ?? url.hasDirectoryPath }
+    public var isImage: Bool { !isDirectory && ShelfFileKind(name: name) == .image }
     private var screenshot: Bool?
     fileprivate var added: Date?
     public var addedAt: Date { added ?? .distantPast }
@@ -19,6 +23,7 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
 
     fileprivate init(url: URL, screenshot: Bool) {
         self.url = url
+        directory = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory
         added = Date()
         self.screenshot = screenshot
         bookmark = try? url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
@@ -33,6 +38,7 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
         if !stale, resolved.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() { return self }
         if resolved != url || stale {
             var item = ShelfItem(url: resolved)
+            item.stackID = stackID
             item.added = added
             item.screenshot = screenshot ?? item.screenshot
             item.setPinned(isPinned)
@@ -98,16 +104,18 @@ public struct ShelfModule: ConsoleModule {
             items.append(ShelfItem(url: url, screenshot: screenshot))
             changed = true
         }
+        if changed { normalizeStacks() }
         return changed ? [.shelfChanged] : []
     }
 
     public mutating func remove(_ url: URL) {
-        items.removeAll { $0.url == url }
+        remove([url])
     }
 
     public mutating func remove(_ urls: [URL]) {
         let gone = Set(urls)
         items.removeAll { gone.contains($0.url) }
+        normalizeStacks()
     }
 
     public mutating func clear() {
@@ -121,10 +129,13 @@ public struct ShelfModule: ConsoleModule {
         let canonical = new.resolvingSymlinksInPath()
         let pinned = items[index].isPinned || items.contains { $0.url.resolvingSymlinksInPath() == canonical && $0.isPinned }
         let added = items[index].added
+        let stack = items[index].stackID
         items[index] = ShelfItem(url: new)
+        if items[index].isImage { items[index].stackID = stack }
         items[index].setPinned(pinned)
         items[index].added = added
         items = items.enumerated().filter { $0.offset == index || $0.element.url.resolvingSymlinksInPath() != canonical }.map(\.element)
+        normalizeStacks()
         return true
     }
 
@@ -142,6 +153,7 @@ public struct ShelfModule: ConsoleModule {
             }
         }
         items = restored
+        normalizeStacks()
     }
 
     /// Закреплённые первыми, остальная часть сохраняет ручной порядок.
@@ -152,6 +164,36 @@ public struct ShelfModule: ConsoleModule {
 
     public mutating func pin(_ urls: [URL], value: Bool) {
         for index in items.indices where urls.contains(items[index].url) { items[index].setPinned(value) }
+    }
+
+    /// Стопка существует только пока у неё есть хотя бы две картинки.
+    private mutating func normalizeStacks() {
+        let counts = Dictionary(grouping: items.filter(\.isImage), by: \.stackID).mapValues(\.count)
+        for i in items.indices where items[i].stackID != nil {
+            if !items[i].isImage || counts[items[i].stackID, default: 0] < 2 { items[i].stackID = nil }
+        }
+    }
+
+    public func canStack(_ urls: [URL], on target: URL) -> Bool {
+        let moving = Set(urls)
+        guard !moving.isEmpty, !moving.contains(target),
+              let front = items.first(where: { $0.url == target }), front.isImage else { return false }
+        return items.filter { moving.contains($0.url) && $0.isImage && $0.isPinned == front.isPinned }.count == moving.count
+    }
+
+    public mutating func stack(_ urls: [URL], on target: URL) {
+        guard canStack(urls, on: target) else { return }
+        let id = items.first { $0.url == target }?.stackID ?? UUID()
+        move(urls, before: target)
+        for i in items.indices where items[i].url == target || urls.contains(items[i].url) {
+            items[i].stackID = id
+        }
+        normalizeStacks()
+    }
+
+    public mutating func unstack(_ urls: [URL]) {
+        for i in items.indices where urls.contains(items[i].url) { items[i].stackID = nil }
+        normalizeStacks()
     }
 
     public mutating func tick(now: Date) -> [ToolSignal] { [] }

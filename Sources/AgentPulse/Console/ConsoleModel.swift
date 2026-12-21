@@ -58,7 +58,6 @@ final class ConsoleModel {
     var activeWidth = ConsoleLayout.activeWidth
     /// Зазор между капсулой на уровне Dock и панелью над ним.
     var expandedGap = ConsoleLayout.expandedGap
-    /// С какой стороны въезжает новая страница: 1 — справа, −1 — слева, 0 — снизу, при раскрытии.
     /// Панель в окне: ещё стоит, пока форма закрывается.
     private(set) var panelMounted = false
     /// Форма раскрыта. Двигается только она, содержимое стоит на месте.
@@ -237,6 +236,12 @@ final class ConsoleModel {
         refresh(agentWaiting: false)
     }
 
+    func dropOnShelf(_ urls: [URL]) {
+        guard shelfEnabled else { return }
+        if activeStack != nil { showStack(nil) }
+        addToShelf(urls)
+    }
+
     func addToShelf(_ urls: [URL]) {
         guard shelfEnabled else { return }
         now = Date()
@@ -339,19 +344,65 @@ final class ConsoleModel {
     }
 
     /// В том порядке, в каком плитки стоят на странице: новые первыми.
-    var shelfOrder: [URL] { shelf.displayItems.map(\.url) }
+    private var openedStack: UUID?
+    var activeStack: UUID? {
+        guard let openedStack, shelf.items.contains(where: { $0.stackID == openedStack }) else { return nil }
+        return openedStack
+    }
+
+    var shelfCards: [ShelfItem] {
+        if let activeStack { return shelf.displayItems.filter { $0.stackID == activeStack } }
+        var seen = Set<UUID>()
+        return shelf.displayItems.filter { item in
+            guard let id = item.stackID else { return true }
+            return seen.insert(id).inserted
+        }
+    }
+
+    var shelfOrder: [URL] { shelfCards.map(\.url) }
+
+    func stackMembers(_ url: URL) -> [URL] {
+        guard activeStack == nil, let id = shelf.items.first(where: { $0.url == url })?.stackID else { return [url] }
+        return shelf.displayItems.filter { $0.stackID == id }.map(\.url)
+    }
+
+    func showStack(_ id: UUID?) {
+        openedStack = id
+        clearShelfSelection()
+        shelfHovered = nil
+        resizeLibrary()
+    }
+
+    func stackShelf(_ urls: [URL], on target: URL) {
+        guard activeStack == nil, shelf.canStack(urls, on: target) else { return }
+        shelfHistory.record(shelf.items)
+        shelf.stack(urls, on: target)
+        clearShelfSelection()
+        if let front = shelfOrder.first(where: { urls.contains($0) }) { clickShelf(front, flags: []) }
+        saveShelf()
+    }
+
+    func unstackShelf(_ urls: [URL]) {
+        let old = shelf.items
+        shelf.unstack(urls)
+        guard shelf.items != old else { return }
+        shelfHistory.record(old)
+        showStack(nil)
+        saveShelf()
+    }
 
     func sortShelf(_ sort: ShelfSort) {
         let old = shelf.items
         shelf.sort(sort)
+        shelfSelection.keep(only: shelfOrder)
         guard old != shelf.items else { return }
         shelfHistory.record(old)
         saveShelf()
     }
 
-    func moveShelf(_ urls: [URL], before target: URL) {
+    func moveShelf(_ urls: [URL], before target: URL, after: Bool = false) {
         let old = shelf.items
-        shelf.move(urls, before: target)
+        shelf.move(urls, before: target, after: after)
         guard old != shelf.items else { return }
         shelfHistory.record(old)
         saveShelf()
@@ -374,7 +425,9 @@ final class ConsoleModel {
         let targets = shelfTargets(from: url)
         let pin = !shelf.items.filter { targets.contains($0.url) }.allSatisfy(\.isPinned)
         let old = shelf.items
+        if activeStack != nil { shelf.unstack(targets) }
         shelf.pin(targets, value: pin)
+        shelfSelection.keep(only: shelfOrder)
         guard old != shelf.items else { return }
         shelfHistory.record(old)
         saveShelf()
@@ -408,7 +461,7 @@ final class ConsoleModel {
     }
 
     func removeSelectedFiles() {
-        removeFromShelf(Array(shelfSelection.urls))
+        removeFromShelf(shelfTargets())
     }
 
     /// Рамка мышью: выбраны плитки, которых она касается.
@@ -429,7 +482,7 @@ final class ConsoleModel {
         let answer = chooser.runModal()
         setExpanded(true)
         tab = .shelf
-        if answer == .OK { addToShelf(chooser.urls) }
+        if answer == .OK { dropOnShelf(chooser.urls) }
     }
 
     func clearShelf() {
@@ -492,6 +545,7 @@ final class ConsoleModel {
     }
 
     private func saveShelf() {
+        resizeLibrary()
         guard !promoMode else { return }
         try? shelf.save()
     }
@@ -1067,7 +1121,7 @@ final class ConsoleModel {
 
     func setExpanded(_ on: Bool) {
         guard on != expanded else { return }
-        if !on { shelfSelection.clear(); shelfTypeSearch.reset(); comparingTranslation = false }
+        if !on { showStack(nil); comparingTranslation = false }
         if on { tab = .shelf }
         expanded = on
         closeTask?.cancel()
@@ -1169,11 +1223,19 @@ final class ConsoleModel {
 
     var capsuleHeight: Double { showsDot ? ConsoleLayout.dotSize : ConsoleLayout.capsuleHeight }
 
+    var libraryHeight: Double {
+        ConsoleLayout.libraryHeight(cards: shelfEnabled ? shelfCards.count : 0)
+    }
+
+    private func resizeLibrary() {
+        if expanded, panelSize != placedSize { onLayoutChange?() }
+    }
+
     var panelSize: CGSize {
         guard expanded else { return CGSize(width: capsuleWidth, height: capsuleHeight) }
         return CGSize(
             width: ConsoleLayout.expandedWidth + ConsoleLayout.overshoot,
-            height: ConsoleLayout.expandedHeight + expandedGap + capsuleHeight + ConsoleLayout.overshoot
+            height: libraryHeight + expandedGap + capsuleHeight + ConsoleLayout.overshoot
         )
     }
 }

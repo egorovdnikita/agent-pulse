@@ -3,11 +3,16 @@ import AppKit
 
 extension ConsoleModel {
     func shelfTargets(from url: URL? = nil) -> [URL] {
-        if let url { return shelfSelection.dragged(from: url, order: shelfOrder) }
-        return shelfOrder.filter(shelfSelection.contains)
+        let cards = url.map { shelfSelection.dragged(from: $0, order: shelfOrder) } ?? shelfOrder.filter(shelfSelection.contains)
+        return cards.flatMap(stackMembers)
     }
 
     func openShelfFiles(from url: URL? = nil) {
+        if let target = url ?? shelfSelection.focused ?? shelfOrder.first(where: shelfSelection.contains),
+           activeStack == nil, let id = shelf.items.first(where: { $0.url == target })?.stackID {
+            showStack(id)
+            return
+        }
         for file in shelfTargets(from: url) where FileManager.default.isReadableFile(atPath: file.path) {
             NSWorkspace.shared.open(file)
         }
@@ -15,7 +20,7 @@ extension ConsoleModel {
 
     func previewShelfFiles(from url: URL? = nil) {
         let selected = url ?? shelfSelection.focused ?? shelfTargets().first
-        let urls = shelfOrder.filter { FileManager.default.isReadableFile(atPath: $0.path) }
+        let urls = shelfOrder.flatMap(stackMembers).filter { FileManager.default.isReadableFile(atPath: $0.path) }
         guard !urls.isEmpty else { return }
         let index = selected.flatMap { urls.firstIndex(of: $0) } ?? 0
         onShelfPreview?(urls, index, url == nil)

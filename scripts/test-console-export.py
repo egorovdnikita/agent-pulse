@@ -42,9 +42,10 @@ def check(executable):
         assert set(support.iterdir()) == set(snapshots), "Экспорт создал рабочее хранилище"
         assert not (home / ".claude").exists(), "Экспорт изменил интеграцию Claude Code"
         images = list(output.glob("*.png"))
-        assert len(images) == 15, f"Ожидалось 15 PNG, получено {len(images)}"
+        expected = {"capsule", "capsule-empty", "shelf", "shelf-selected", "shelf-empty", "stack", "stress-shelf"}
+        assert {path.stem for path in images} == expected, f"Неверный набор PNG: {images}"
         assert all(path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n") for path in images), "Повреждён PNG"
-        print("Экспорт: 15 PNG; 6 хранилищ и socket сохранены побайтно; интеграции не созданы")
+        print("Получены 7 PNG. Шесть хранилищ и сокет сохранены побайтно. Интеграции не созданы")
 
 
 if __name__ == "__main__":

@@ -45,7 +45,7 @@ extension ShelfModule {
     }
 
     /// Внутреннее перемещение сохраняет относительный порядок выбранных файлов и закрепление.
-    public mutating func move(_ urls: [URL], before target: URL) {
+    public mutating func move(_ urls: [URL], before target: URL, after: Bool = false) {
         let selected = Set(urls)
         guard !selected.contains(target), let targetItem = items.first(where: { $0.url == target }) else { return }
         let moving = displayItems.filter { selected.contains($0.url) && $0.isPinned == targetItem.isPinned }
@@ -53,7 +53,7 @@ extension ShelfModule {
         let moved = Set(moving.map(\.url))
         var order = displayItems.filter { !moved.contains($0.url) }
         guard let index = order.firstIndex(where: { $0.url == target }) else { return }
-        order.insert(contentsOf: moving, at: index)
+        order.insert(contentsOf: moving, at: after ? index + 1 : index)
         restore(Array(order.reversed()))
     }
 }
