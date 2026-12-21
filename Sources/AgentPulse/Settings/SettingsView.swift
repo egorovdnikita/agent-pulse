@@ -518,30 +518,7 @@ private struct ConsoleSettings: View {
                         Button("Выбрать профиль Codex") { app.showSettings(.sources, anchor: "Лимиты") }
                     }
                 }
-                card("Суфлёр", "Текст под камерой", icon: "text.alignleft", tint: Color(nsColor: .systemOrange), isOn: settings.prompter, toggle: { app.setPrompterEnabled($0) }) {
-                    ModuleOption {
-                        SettingsPicker("Размер текста", selection: Binding(get: { settings.prompterTextSize }, set: { app.setPrompterTextSize($0) })) {
-                            ForEach(PrompterTextSize.allCases, id: \.self) { Text($0.title).tag($0) }
-                        }
-                    }
-                    ModuleOption {
-                        Toggle(isOn: Binding(get: { settings.prompterVoice }, set: { app.setPrompterVoice($0) })) {
-                            Text("Идёт за голосом")
-                            Text("Спросит микрофон. Всё на этом Mac").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)
-                        }
-                    }
-                    ModuleOption {
-                        Toggle(isOn: Binding(get: { settings.prompterHidden }, set: { app.setPrompterHidden($0) })) {
-                            Text("Скрывать при показе экрана")
-                            Text("В Zoom на macOS 15 и новее может быть виден").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)
-                        }
-                    }
-                    ModuleOption { ShortcutRow(title: "Старт и стоп", keys: "⌃⌥P", busy: model.console.busyKeys.contains("p")) }
-                    ModuleOption { ShortcutRow(title: "Скорость", keys: "⌃⌥↑ ⌃⌥↓") }
-                    ModuleOption { ShortcutRow(title: "Строка назад и вперёд", keys: "⌃⌥← ⌃⌥→") }
-                    ModuleOption { ShortcutRow(title: "К началу предложения", keys: "⌃⌥⌫", busy: model.console.busyKeys.contains("sentence")) }
-                }
-                card("Файлы", "Полка для файлов под рукой", icon: "folder", tint: Color(nsColor: .systemBlue), isOn: settings.shelf, toggle: { app.setShelfEnabled($0) }) {
+                card("Библиотека", "Файлы и папки под рукой", icon: "folder", tint: Color(nsColor: .systemBlue), isOn: settings.shelf, toggle: { app.setShelfEnabled($0) }) {
                     ModuleOption {
                         Toggle(isOn: Binding(get: { settings.shelfScreenshots }, set: { app.setShelfScreenshots($0) })) {
                             Text("Новые снимки экрана")
@@ -551,11 +528,6 @@ private struct ConsoleSettings: View {
                 }
                 card("Диктовка", "Зажми клавишу, говори, отпусти", icon: "mic", tint: Color(nsColor: .systemIndigo), isOn: settings.dictation, toggle: { app.setDictationEnabled($0) }) {
                     DictationOptions(model: model, app: app, controller: app.dictation)
-                }
-                if ConsoleTranslator.isAvailable {
-                    card("Перевод", "Выбранные языки на этом Mac", icon: "character.bubble", tint: Color(nsColor: .systemTeal), isOn: settings.translator, toggle: { app.setTranslatorEnabled($0) }) {
-                        TranslatorOptions(model: model, app: app)
-                    }
                 }
             }
             .disabled(!settings.enabled)

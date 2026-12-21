@@ -320,10 +320,7 @@ enum ConsoleSheet {
         write(CapsulePreview(model: model), size: CGSize(width: model.capsuleWidth + 16, height: 48), to: folder.appending(path: "capsule.png"))
         model.showPanelNow()
         let panel = CGSize(width: ConsoleLayout.expandedWidth + 16, height: ConsoleLayout.expandedHeight + 16)
-        for tab in model.tabs {
-            model.tab = tab.id
-            write(PanelPreview(model: model), size: panel, to: folder.appending(path: "\(tab.id.rawValue).png"))
-        }
+        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf.png"))
         // Выделенные файлы.
         model.tab = .shelf
         model.selectAllShelf()
@@ -331,33 +328,8 @@ enum ConsoleSheet {
         model.clearShelfSelection()
 
 
-        // Перевод: четыре страницы Пульта.
-        if let text = model.pressTranslate(selection: "Привет, это проверка перевода", clipboard: nil) {
-            model.finishTranslate(source: text, result: .success("Hello, this is a translation check"))
-            model.showPanelNow()
-            write(PanelPreview(model: model), size: panel, to: folder.appending(path: "translate.png"))
-        }
-        model.showPanelNow()
-
-        // Суфлёр идёт: текст запоминается, поэтому сразу забывается.
-        let draft = model.prompterDraft
-        model.setPrompterFollowsVoice(false)
-        model.startPrompter()
-        if model.prompter.isActive {
-            model.showPanelNow()
-            model.tab = .prompter
-            write(PanelPreview(model: model), size: panel, to: folder.appending(path: "prompter-running.png"))
-            model.stopPrompter()
-            model.forgetPrompterText(draft)
-        }
-
-        // Пустые страницы.
-        model.showPanelNow()
         model.clearShelf()
-        for tab in [ConsoleModuleID.shelf] {
-            model.tab = tab
-            write(PanelPreview(model: model), size: panel, to: folder.appending(path: "\(tab.rawValue)-empty.png"))
-        }
+        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf-empty.png"))
     }
 
     static func renderCapsule(_ model: ConsoleModel, to url: URL) {
@@ -368,29 +340,7 @@ enum ConsoleSheet {
     static func renderStress(_ model: ConsoleModel, to folder: URL) {
         model.showPanelNow()
         let panel = CGSize(width: ConsoleLayout.expandedWidth + 16, height: ConsoleLayout.expandedHeight + 16)
-        for tab in model.tabs {
-            model.tab = tab.id
-            write(PanelPreview(model: model), size: panel, to: folder.appending(path: "stress-\(tab.id.rawValue).png"))
-        }
-    }
-
-    static func checkPrompterValidation(to folder: URL) async {
-        let model = ConsoleModel(promo: true)
-        model.showPanelNow()
-        model.tab = .prompter
-        model.prompterDraft = "   \n"
-        model.startPrompterDraft()
-        precondition(model.prompterInputInvalid && !model.prompter.isActive)
-        let panel = CGSize(width: ConsoleLayout.expandedWidth + 16, height: ConsoleLayout.expandedHeight + 16)
-        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "prompter-validation.png"))
-        try? await Task.sleep(for: .milliseconds(600))
-        model.startPrompterDraft()
-        try? await Task.sleep(for: .milliseconds(600))
-        precondition(model.prompterInputInvalid && !model.prompter.isActive)
-        try? await Task.sleep(for: .milliseconds(500))
-        precondition(!model.prompterInputInvalid && !model.prompter.isActive)
-        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "prompter-validation-cleared.png"))
-        print("Prompter validation: passed (empty draft, repeated click, one-second reset)")
+        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "stress-shelf.png"))
     }
 
     private static func write(_ view: some View, size: CGSize, to url: URL) {

@@ -117,7 +117,7 @@ private struct CapsuleBody: View {
                                 .frame(width: ConsoleLook.indicator, height: ConsoleLook.indicator)
                                 .foregroundStyle(.white)
                                 .opacity(ConsoleStyle.iconOpacity)
-                                .accessibilityLabel(model.tabs.first { $0.id == module }?.title ?? "")
+                                .accessibilityLabel(model.moduleTitle(module))
                         }
                     }
                 }
@@ -143,121 +143,17 @@ private struct CapsuleBody: View {
     }
 }
 
-private struct LimitsTab: View {
-    @Environment(\.promoGaugeReveal) private var reveal
-    let model: ConsoleModel
-    private let explained = State(initialValue: false)
-
-    var body: some View {
-        let week = model.limits.book.reading(.codex, .week, now: model.now)
-        HStack(spacing: ConsoleStyle.splitGap) {
-            ConsoleCard(padding: BoxTokens.Spacing.v12) {
-                VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {
-                    HStack(spacing: BoxTokens.Spacing.v6) {
-                        ServiceMark(service: .codex, size: 16)
-                        Text("Codex").font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))
-                        Spacer(minLength: 0)
-                        if let week {
-                            Text(week.stale ? "Устарело" : "Свежие").foregroundStyle(ConsoleStyle.caption)
-                        }
-                        Button { model.onRefreshLimits?() } label: {
-                            ConsoleAsset(name: "refresh", width: 16, height: 16, tint: ConsoleStyle.text)
-                                .frame(width: 24, height: 24)
-                        }
-                        .buttonStyle(ConsolePressStyle())
-                        .disabled(model.refreshingLimits.contains(.codex))
-                        .accessibilityLabel("Обновить лимит Codex")
-                        .help(model.limitRefreshProblems[.codex] ?? "Обновить лимит Codex")
-                    }
-                    Spacer(minLength: 0)
-                    if let week {
-                        usage(week)
-                    } else {
-                        Text("Пока нет данных о недельном лимите")
-                            .font(ConsoleStyle.font(BoxTokens.FontSize.v16, .semibold))
-                        ConsoleActionButton(title: "Настроить профиль Codex", color: ConsoleStyle.green) {
-                            model.onOpenSettings?("Лимиты")
-                        }
-                        Spacer(minLength: 0)
-                    }
-                }
-            }
-            if week != nil || model.dailyUsage.days(ending: model.now).contains(where: { $0.used != nil }) {
-                ConsoleCard(padding: BoxTokens.Spacing.v12) {
-                    DailyUsageChart(history: model.dailyUsage, now: model.now)
-                }
-            }
-        }
-        .font(ConsoleStyle.noteFont)
-        .foregroundStyle(ConsoleStyle.text)
-    }
-
-    private func usage(_ week: LimitReading) -> some View {
-        let progress = reveal?.service == .codex ? (reveal?.progress ?? 1) : 1
-        let used = Double(week.usedPercent) * progress
-        let elapsed = week.elapsedWeekFraction(now: model.now)
-        return Button { explained.wrappedValue = true } label: {
-            VStack(alignment: .leading, spacing: BoxTokens.Spacing.v6) {
-                Text("\(Int(used.rounded()))%")
-                    .font(ConsoleStyle.font(BoxTokens.FontSize.v32, .semibold)).monospacedDigit()
-                    .accessibilityLabel("Расход Codex за неделю: \(week.usedPercent)%")
-                GeometryReader { proxy in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(ConsoleStyle.track)
-                        Capsule().fill(ConsoleStyle.color(week.zone))
-                            .frame(width: proxy.size.width * used / 100)
-                        if let elapsed {
-                            Rectangle().fill(ConsoleStyle.text)
-                                .frame(width: 2)
-                                .offset(x: (proxy.size.width - 2) * elapsed)
-                        }
-                    }
-                }
-                .frame(height: BoxTokens.Size.v8)
-                let remaining = week.resetsAt.map { LimitText.countdown($0, now: model.now, compact: true) }
-                Text("До сброса " + (remaining ?? "—"))
-                    .foregroundStyle(ConsoleStyle.caption)
-            }
-            .opacity(week.stale ? 0.6 : 1)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .help("Сведения о недельном лимите")
-        .popover(isPresented: explained.projectedValue) {
-            let details = LimitExplanation.text(service: .codex, kind: .week, book: model.limits.book, now: model.now)
-            VStack(alignment: .leading, spacing: BoxTokens.Spacing.v12) {
-                Text(details).textSelection(.enabled)
-                Button("Скопировать сведения") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(details, forType: .string)
-                }
-            }.padding(BoxTokens.Spacing.v16).frame(width: 320)
-        }
-    }
-
-}
-
-/// Страницы текстом, без подложек: в слово легко попасть мышью. Справа значок настроек.
-private struct PageTabs: View {
+private struct LibraryHeader: View {
     let model: ConsoleModel
 
     var body: some View {
-        HStack(spacing: BoxTokens.Spacing.v12) {
-            ForEach(model.tabs, id: \.id) { tab in
-                Button { model.openPage(tab.id) } label: {
-                    // Вес один: иначе при смене страницы соседние слова сдвигаются.
-                    Text(tab.title)
-                        .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
-                        .foregroundStyle(model.tab == tab.id ? ConsoleStyle.text : ConsoleStyle.subtle)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .frame(height: ConsoleLook.tabs)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(ConsolePressStyle())
-                .accessibilityLabel(tab.title)
-                .promoTarget("tab-\(tab.id.rawValue)")
-            }
+        HStack(spacing: BoxTokens.Spacing.v8) {
+            Text("Библиотека")
+                .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .semibold))
+                .foregroundStyle(ConsoleStyle.text)
+            Text("\(model.shelf.items.count) / \(ShelfModule.capacity)")
+                .font(ConsoleStyle.noteFont)
+                .foregroundStyle(ConsoleStyle.caption)
             Spacer(minLength: 0)
             Button {
                 model.setExpanded(false)
@@ -280,48 +176,29 @@ private struct ExpandedBody: View {
     var body: some View {
         let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         VStack(alignment: .leading, spacing: 0) {
-            PageTabs(model: model)
+            LibraryHeader(model: model)
                 .padding(.horizontal, ConsoleStyle.inset + 8)
                 .padding(.top, BoxTokens.Spacing.v8)
-            ZStack(alignment: .topLeading) {
-                // Страница едет целиком: анимация не проваливается внутрь, иначе текст и подложка двигаются порознь.
-                page
-                    .transaction { $0.animation = nil }
-                    .compositingGroup()
-                    .id(model.tab)
-                    .transition(pageTransition(reduced: reduce))
+            Group {
+                if model.shelfEnabled {
+                    ShelfTab(model: model)
+                } else {
+                    Text("Библиотека выключена в настройках Пульта")
+                        .foregroundStyle(ConsoleStyle.caption)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             }
+            .padding(.horizontal, ConsoleStyle.inset)
+            .transaction { $0.animation = nil }
             .frame(height: ConsoleLayout.pageHeight, alignment: .topLeading)
             .padding(.top, BoxTokens.Spacing.v4)
             .clipped()
         }
         .opacity(model.contentShown ? 1 : 0)
         .animation(ConsoleStyle.contentMotion(appearing: model.contentShown, reduced: reduce), value: model.contentShown)
-        .animation(ConsoleStyle.pageMotion(reduced: reduce), value: model.tab)
         .frame(width: ConsoleLayout.expandedWidth, height: ConsoleLayout.expandedHeight, alignment: .topLeading)
     }
 
-    private var page: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            switch model.tab {
-            case .prompter: PrompterTab(model: model)
-            case .shelf: ShelfTab(model: model)
-            case .translate: TranslateTab(model: model)
-            default: LimitsTab(model: model)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.horizontal, ConsoleStyle.inset)
-    }
-
-    /// Следующая страница чуть выходит справа, предыдущая слева; старая просто гаснет: движется только одна.
-    private func pageTransition(reduced: Bool) -> AnyTransition {
-        guard !reduced else { return .opacity }
-        return .asymmetric(
-            insertion: .opacity.combined(with: .offset(x: Double(model.pageTravel) * ConsoleLook.pageShift)),
-            removal: .opacity.animation(.easeOut(duration: 0.08))
-        )
-    }
 }
 
 /// Чёрная форма панели. Как в шторке референса: содержимое стоит на месте, а форма вырастает из капсулы

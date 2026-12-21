@@ -6,12 +6,14 @@ import SwiftUI
 
 /// Файл копируется наружу, ссылка остаётся на полке для повторного использования.
 /// Вид лежит поверх плитки и сам ловит нажатие: снизу до него мышь не доходит.
-private final class ShelfDragView: NSView, NSDraggingSource {
+final class ShelfDragView: NSView, NSDraggingSource {
     var url: URL?
     /// Что уносит перетаскивание: выбранное или один файл.
     var payload: (() -> [URL])?
     var onClick: ((NSEvent.ModifierFlags) -> Void)?
     var onOpen: (() -> Void)?
+    var onFiles: (([URL]) -> Void)?
+    var onTarget: ((Bool) -> Void)?
     var onMove: (([URL], URL) -> Void)?
 
     override init(frame: NSRect) {
@@ -21,13 +23,25 @@ private final class ShelfDragView: NSView, NSDraggingSource {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        sender.draggingSource is ShelfDragView ? .move : []
+        if sender.draggingSource is ShelfDragView { return .move }
+        guard !DroppedFiles.urls(sender).isEmpty else { return [] }
+        onTarget?(true)
+        return .copy
     }
-    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation { draggingEntered(sender) }
-    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool { sender.draggingSource is ShelfDragView }
+    override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
+        sender.draggingSource is ShelfDragView ? .move : .copy
+    }
+    override func draggingExited(_ sender: (any NSDraggingInfo)?) { onTarget?(false) }
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool { true }
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-        guard let source = sender.draggingSource as? ShelfDragView, let target = url else { return false }
-        onMove?(source.payload?() ?? [], target)
+        onTarget?(false)
+        if let source = sender.draggingSource as? ShelfDragView, let target = url {
+            onMove?(source.payload?() ?? [], target)
+            return true
+        }
+        let files = DroppedFiles.urls(sender)
+        guard !files.isEmpty else { return false }
+        onFiles?(files)
         return true
     }
     private var pressedAt: NSPoint?
@@ -43,9 +57,15 @@ private final class ShelfDragView: NSView, NSDraggingSource {
         let point = convert(event.locationInWindow, from: nil)
         guard hypot(point.x - start.x, point.y - start.y) > 3 else { return }
         pressedAt = nil
+        let items = draggingItems(at: point)
+        guard !items.isEmpty else { return }
+        beginDraggingSession(with: items, event: event, source: self).draggingFormation = .pile
+    }
+
+    func draggingItems(at point: NSPoint) -> [NSDraggingItem] {
         let carried = payload?() ?? []
         let side = 48.0
-        let items = carried.enumerated().map { index, file in
+        return carried.enumerated().map { index, file in
             let item = NSDraggingItem(pasteboardWriter: file as NSURL)
             // Стопка: несколько файлов видно сразу, но за курсором она не разъезжается.
             let shift = Double(min(index, 4)) * 4
@@ -55,8 +75,6 @@ private final class ShelfDragView: NSView, NSDraggingSource {
             )
             return item
         }
-        guard !items.isEmpty else { return }
-        beginDraggingSession(with: items, event: event, source: self).draggingFormation = .pile
     }
 
     override func mouseUp(with event: NSEvent) {
@@ -77,6 +95,7 @@ private struct ShelfDragArea: NSViewRepresentable {
     let payload: () -> [URL]
     let onClick: (NSEvent.ModifierFlags) -> Void
     let onOpen: () -> Void
+    let model: ConsoleModel
     let onMove: ([URL], URL) -> Void
 
     func makeNSView(context: Context) -> ShelfDragView { ShelfDragView() }
@@ -86,6 +105,8 @@ private struct ShelfDragArea: NSViewRepresentable {
         view.payload = payload
         view.onClick = onClick
         view.onOpen = onOpen
+        view.onFiles = { model.addToShelf($0) }
+        view.onTarget = { model.dropTargeted = $0 }
         view.onMove = onMove
     }
 }
@@ -198,35 +219,39 @@ private struct ShelfTile: View {
                         RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous).strokeBorder(ConsoleStyle.selection, lineWidth: 2)
                     }
                 }
-                .overlay {
-                    ShelfDragArea(
-                        url: item.url,
-                        payload: { model.shelfSelection.dragged(from: item.url, order: model.shelfOrder) },
-                        onClick: { model.clickShelf(item.url, flags: $0) },
-                        onOpen: { model.openShelfFiles(from: item.url) },
-                        onMove: { model.moveShelf($0, before: $1) }
-                    )
-                }
-                .overlay(alignment: .topTrailing) {
-                    if model.shelfHovered == item.url || capture?.hoverShelfFiles == true {
-                        Button { model.removeFromShelf(item.url) } label: {
-                            ConsoleStyle.symbol("close-circle", 18)
-                        }
-                        .buttonStyle(ConsolePressStyle())
-                        .padding(BoxTokens.Spacing.v4)
-                        .accessibilityLabel("Убрать")
-                        .promoTarget("remove-file-\(item.name)")
-                    }
-                }
             Text(item.name)
                 .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
                 .foregroundStyle(ConsoleStyle.text)
                 .multilineTextAlignment(.center)
                 .lineLimit(1)
-                .truncationMode(.tail)
-                .frame(width: Self.size, height: 28, alignment: .top)
+                .truncationMode(.middle)
+                .frame(width: Self.size, height: 20, alignment: .top)
         }
         .frame(width: Self.size)
+        // Содержимое картинки может выходить за обрезку и забрать клик у соседа.
+        // На всю карточку, включая подпись, ровно один приёмник событий.
+        .allowsHitTesting(false)
+        .overlay {
+            ShelfDragArea(
+                url: item.url,
+                payload: { model.shelfSelection.dragged(from: item.url, order: model.shelfOrder) },
+                onClick: { model.clickShelf(item.url, flags: $0) },
+                onOpen: { model.openShelfFiles(from: item.url) },
+                model: model,
+                onMove: { model.moveShelf($0, before: $1) }
+            )
+        }
+        .overlay(alignment: .topTrailing) {
+            if model.shelfHovered == item.url || capture?.hoverShelfFiles == true {
+                Button { model.removeFromShelf(item.url) } label: {
+                    ConsoleStyle.symbol("close-circle", 18)
+                }
+                .buttonStyle(ConsolePressStyle())
+                .padding(BoxTokens.Spacing.v4)
+                .accessibilityLabel("Убрать")
+                .promoTarget("remove-file-\(item.name)")
+            }
+        }
         .promoTarget("file-\(item.name)")
         .background {
             GeometryReader { Color.clear.preference(key: ShelfFrames.self, value: [item.url: $0.frame(in: .named(ShelfTab.space))]) }
@@ -240,9 +265,6 @@ private struct ShelfTile: View {
             Button("Быстрый просмотр") { model.previewShelfFiles(from: item.url) }
             Button("Открыть") { model.openShelfFiles(from: item.url) }
             Button("Показать в Finder") { model.revealShelfFiles(from: item.url) }
-            if PrompterTextFile.supports(item.url), model.prompterEnabled {
-                Button("Открыть в Докладчике") { model.importPrompterFile(item.url) }.disabled(model.prompter.isActive)
-            }
             Button("Скопировать путь") { model.copyShelfPaths(from: item.url) }
             Button("В начало группы") { model.bringShelfToFront(from: item.url) }
             Button(model.shelfPinActionTitle(from: item.url)) { model.pinShelfFiles(from: item.url) }
@@ -260,14 +282,16 @@ private struct ShelfTile: View {
     private var preview: some View {
         let kind = ShelfFileKind(name: item.name)
         return ZStack {
-            RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous).fill(ConsoleStyle.tile)
-            if kind == .image, let image = model.shelfPreviews[item.url] {
+            if item.url.hasDirectoryPath {
+                Image(nsImage: NSWorkspace.shared.icon(for: .folder))
+                    .resizable().scaledToFit().frame(width: 76, height: 76)
+            } else if kind == .image, let image = model.shelfPreviews[item.url] {
                 Image(nsImage: image)
-                    .resizable()
-                    .aspectRatio(contentMode: .fill)
-                    .frame(width: 56, height: 38)
-                    .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 5, style: .continuous).strokeBorder(.white.opacity(0.2), lineWidth: 1))
+                    .resizable().scaledToFit()
+                    .background(Color.white.opacity(0.08))
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.35)))
+                    .padding(5)
             } else {
                 PageGlyph()
                     .fill(.white.opacity(0.92))
@@ -286,7 +310,8 @@ private struct ShelfTile: View {
                     }
             }
         }
-        .frame(width: Self.size, height: 76)
+        .frame(width: Self.size, height: 80)
+        .background(model.shelfSelection.contains(item.url) ? ConsoleStyle.selection.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
@@ -327,6 +352,7 @@ struct ShelfTab: View {
             if model.dropTargeted {
                 RoundedRectangle(cornerRadius: ConsoleStyle.cardRadius, style: .continuous)
                     .strokeBorder(ConsoleStyle.dropAccent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
+                    .allowsHitTesting(false)
             }
         }
     }
@@ -338,12 +364,15 @@ struct ShelfTab: View {
 
     private var files: some View {
         VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {
-            ScrollViewReader { proxy in
-            ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.fileGap), count: 7), alignment: .leading, spacing: BoxTokens.Spacing.v8) {
-                    ForEach(model.shelf.displayItems) { ShelfTile(model: model, item: $0) }
+            let items = model.shelf.displayItems
+            VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {
+                ForEach(0..<((items.count + 6) / 7), id: \.self) { row in
+                    HStack(spacing: Self.fileGap) {
+                        ForEach(items.dropFirst(row * 7).prefix(7)) { ShelfTile(model: model, item: $0) }
+                    }
                 }
-                .frame(maxWidth: .infinity, minHeight: 146, alignment: .topLeading)
+            }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 // Пустое место тоже страница: клик снимает выделение, тянешь — рамка.
                 // Жесты на фоне под плитками: на самой сетке клик по плитке сначала сбрасывал бы выделение, и ⇧ / ⌘ не работали.
                 .background {
@@ -375,12 +404,6 @@ struct ShelfTab: View {
                 .onPreferenceChange(ShelfFrames.self) { frames in
                     MainActor.assumeIsolated { model.shelfFrames = frames }
                 }
-            }
-            .consoleScrollFade()
-            .onChange(of: model.shelfSelection.focused) { _, focused in
-                if let focused { proxy.scrollTo(focused) }
-            }
-            }
             footer.frame(height: 26).padding(BoxTokens.Spacing.v8)
                 .help("Начни печатать имя файла. Стрелки — выделение, пробел — просмотр, ⌘Z — отмена. Порядок и закрепление — в контекстном меню.")
         }

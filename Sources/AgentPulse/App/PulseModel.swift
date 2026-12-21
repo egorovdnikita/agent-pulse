@@ -159,14 +159,9 @@ final class PulseModel {
         let inbox = inbox
         console.enabled = config.console.enabled
         console.limitsEnabled = config.console.limits
-        console.prompterEnabled = config.console.prompter
-        console.setPrompterSpeed(config.console.prompterSpeed)
-        console.setPrompterFollowsVoice(config.console.prompterVoice)
-        console.prompterTextSize = config.console.prompterTextSize
-        console.prompterMarkup = config.console.prompterMarkup
+        console.prompterEnabled = false
         console.dictationEnabled = config.console.dictation
         console.dictationRules = config.console.dictationRules
-        console.translatorEnabled = config.console.translator && ConsoleTranslator.isAvailable
         console.shelfEnabled = config.console.shelf
         console.onSound = { [weak self] sound in self?.playSound(sound) }
         console.onSignal = { [weak self] signal, now in

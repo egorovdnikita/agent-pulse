@@ -27,17 +27,6 @@ final class ConsoleModel {
         }
     }
 
-    private(set) var dailyUsage = CodexDailyUsage(profile: .init(executable: nil, home: nil))
-
-    func selectUsageProfile(_ profile: CodexLimitsRefresh.Profile) {
-        dailyUsage = promoMode ? CodexDailyUsage(profile: profile) : CodexDailyUsage.load(profile: profile)
-    }
-
-    func recordDailyUsage(_ snapshot: LimitSnapshot) {
-        dailyUsage.record(snapshot)
-        if !promoMode { dailyUsage.save() }
-    }
-
     private(set) var limits: LimitsModule
     private(set) var prompter = PrompterModule()
     private(set) var dictation = DictationModule()
@@ -70,7 +59,6 @@ final class ConsoleModel {
     /// Зазор между капсулой на уровне Dock и панелью над ним.
     var expandedGap = ConsoleLayout.expandedGap
     /// С какой стороны въезжает новая страница: 1 — справа, −1 — слева, 0 — снизу, при раскрытии.
-    private(set) var pageTravel = 0
     /// Панель в окне: ещё стоит, пока форма закрывается.
     private(set) var panelMounted = false
     /// Форма раскрыта. Двигается только она, содержимое стоит на месте.
@@ -193,9 +181,8 @@ final class ConsoleModel {
         return list
     }
 
-    /// У диктовки вкладки нет: она вся в капсуле.
-    var tabs: [(id: ConsoleModuleID, title: String)] {
-        modules.filter { $0.id != .dictation }.map { ($0.id, $0.title) }
+    func moduleTitle(_ id: ConsoleModuleID) -> String {
+        modules.first { $0.id == id }?.title ?? ""
     }
 
     private var candidates: [ConsoleCandidate] {
@@ -538,7 +525,6 @@ final class ConsoleModel {
         try? PrompterDraft(text: prompterDraft).save()
     }
 
-    var prompterTabOpen: Bool { expanded && tab == .prompter }
 
     private var prompterText: String? {
         let draft = prompterDraft.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -814,31 +800,6 @@ final class ConsoleModel {
         if !promoMode { prompterLibrary.save() }
     }
 
-    /// Текстовый файл в поле суфлёра: читается только то, что ты бросил сам.
-    func dropped(_ urls: [URL]) {
-        guard prompterTabOpen, !prompter.isActive else {
-            addToShelf(urls)
-            return
-        }
-        guard let url = urls.first(where: PrompterTextFile.supports) else { return }
-        importPrompterFile(url)
-    }
-
-    func importPrompterFile(_ url: URL) {
-        guard prompterEnabled, !prompter.isActive else { return }
-        do {
-            let text = try PrompterTextFile.read(url)
-            prompterDraft = text
-            prompterRecentOpen = false
-            openPage(.prompter)
-        } catch {
-            let alert = NSAlert()
-            alert.messageText = "Не удалось открыть текст"
-            alert.informativeText = "Нужен доступный файл .txt или .md в UTF-8 размером до 2 МБ."
-            alert.runModal()
-        }
-    }
-
     // MARK: - Диктовка
 
     func pressDictation(correcting: Bool = false) {
@@ -1107,22 +1068,10 @@ final class ConsoleModel {
     func setExpanded(_ on: Bool) {
         guard on != expanded else { return }
         if !on { shelfSelection.clear(); shelfTypeSearch.reset(); comparingTranslation = false }
-        if on {
-            // Открываем то, что занимает капсулу.
-            let ids = tabs.map(\.id)
-            // По умолчанию «Библиотека»; на другой раздел — только если он сейчас важнее: запись.
-            if let leader = director.leader, leader.priority < .limitsNormal, ids.contains(leader.module) {
-                tab = leader.module
-            } else if ids.contains(.shelf) {
-                tab = .shelf
-            } else if !ids.contains(tab), let first = ids.first {
-                tab = first
-            }
-        }
+        if on { tab = .shelf }
         expanded = on
         closeTask?.cancel()
         if on {
-            pageTravel = 0
             panelMounted = true
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
@@ -1151,30 +1100,6 @@ final class ConsoleModel {
         setExpanded(true)
         panelOpen = true
         contentShown = true
-    }
-
-    /// Соседняя страница: клавиши и свайп. По кругу не идёт: край страниц должен чувствоваться.
-    func movePage(by step: Int) {
-        let ids = tabs.map(\.id)
-        guard let index = ids.firstIndex(of: tab), ids.indices.contains(index + step) else { return }
-        openPage(ids[index + step])
-    }
-
-    func selectPage(number: Int) {
-        let ids = tabs.map(\.id)
-        if ids.indices.contains(number - 1) { openPage(ids[number - 1]) }
-    }
-
-    /// Открыть страницу: следующая появляется справа, предыдущая слева, откуда бы ни пришла команда.
-    func openPage(_ id: ConsoleModuleID) {
-        if id != tab { shelfTypeSearch.reset() }
-        let ids = tabs.map(\.id)
-        guard id != tab, let old = ids.firstIndex(of: tab), let new = ids.firstIndex(of: id) else {
-            tab = id
-            return
-        }
-        pageTravel = new > old ? 1 : -1
-        tab = id
     }
 
     func copyTranslation(_ text: String) {

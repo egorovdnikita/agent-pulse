@@ -46,10 +46,9 @@ public enum ConsoleLayout {
     public static let maxWidth = 220.0
     /// Капсула активного режима: волна диктовки.
     public static let activeWidth = 240.0
-    /// Широкая и низкая: сервисы и колонки страниц стоят рядом, а не друг под другом.
+    // Вся Библиотека без прокрутки: три строки по семь карточек и панель действий.
     public static let expandedWidth = 640.0
-    public static let pageHeight = 192.0
-    /// Строка страниц, страница и поле снизу. Сверху 12: значок в строке 30 pt стоит ровно в 18 от края, как поле снизу.
+    public static let pageHeight = 3 * 104.0 + 2 * 8 + 46
     public static let expandedHeight = 8 + 30 + 4 + pageHeight + 8
     /// Запас окна: пружина формы слегка заходит за её размер, и край не должен обрезаться.
     public static let overshoot = 40.0

@@ -42,16 +42,12 @@ final class ConsolePanel: NSPanel {
     private let model: ConsoleModel
     private let shelfPreview = ShelfPreviewSource()
     private var shrinkTask: Task<Void, Never>?
-    private var outsideMonitor: Any?
     private var localMonitor: Any?
     private var menuObservers: [NSObjectProtocol] = []
     private var menuTracking = false
-    private var swipe = PageSwipe()
     private weak var placedScreen: NSScreen?
     private var placedVisible = NSRect.zero
     private var intendedFrame: NSRect?
-    private var axis = ScrollAxis()
-    private var heldEvents: [NSEvent] = []
 
     init(model: ConsoleModel) {
         self.model = model
@@ -73,9 +69,9 @@ final class ConsolePanel: NSPanel {
         let host = ConsoleHostingView(rootView: ConsoleRootView(model: model))
         host.sizingOptions = []
         host.registerForDraggedTypes([.fileURL])
-        host.acceptsFiles = { [weak model] in model?.shelfEnabled == true || model?.prompterTabOpen == true }
+        host.acceptsFiles = { [weak model] in model?.shelfEnabled == true }
         host.onDropTarget = { [weak model] on in model?.dropTargeted = on }
-        host.onDrop = { [weak model] urls in model?.dropped(urls) }
+        host.onDrop = { [weak model] urls in model?.addToShelf(urls) }
         contentView = host
         model.onShelfPreview = { [weak self] urls, index, toggle in self?.showShelfPreview(urls, index: index, toggle: toggle) }
         // Изменили размер Dock или скрыли его: система сдвинула видимую область, Пульт идёт за ней.
@@ -148,52 +144,28 @@ final class ConsolePanel: NSPanel {
         }
     }
 
-    /// Раскрыт: становится key, ловит Esc и клик мимо. Закрыт: отдаёт всё обратно.
+    /// Раскрыт: становится key, ловит Esc. Закрыт: отдаёт всё обратно.
     func expandedChanged(overFullScreen: Bool) {
         if model.expanded {
-            model.comparingTranslation = NSEvent.modifierFlags.intersection([.option, .command, .control]) == .option
             let center = NotificationCenter.default
             for name in [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification] {
                 menuObservers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
                     MainActor.assumeIsolated {
                         self?.menuTracking = name == NSMenu.didBeginTrackingNotification
-                        if name == NSMenu.didEndTrackingNotification {
-                            self?.model.comparingTranslation = NSEvent.modifierFlags.intersection([.option, .command, .control]) == .option
-                        }
                     }
                 })
             }
             if overFullScreen { collectionBehavior = OverlayPanel.spaceBehavior.union(.fullScreenAuxiliary) }
             orderFrontRegardless()
             makeKey()
-            outsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] _ in
-                MainActor.assumeIsolated { if self?.menuTracking == false { self?.model.setExpanded(false) } }
-            }
-            localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .flagsChanged, .leftMouseDown]) { [weak self] event in
-                if event.type == .flagsChanged {
-                    MainActor.assumeIsolated {
-                        self?.model.comparingTranslation = event.modifierFlags.intersection([.option, .command, .control]) == .option
-                    }
-                    return event
-                }
+            // Finder получает нажатие до начала drag. Библиотеку закрываем явно.
+            localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
                 if event.window is QLPreviewPanel { return event }
                 if MainActor.assumeIsolated({ self?.menuTracking == true }) { return event }
-                if event.type == .keyDown, MainActor.assumeIsolated({ self?.handleTranslationKey(event) == true }) { return nil }
-                if event.type == .keyDown, MainActor.assumeIsolated({ self?.handleShelfKey(event) == true }) { return nil }
-                if event.type == .keyDown, MainActor.assumeIsolated({ self?.handlePageKey(event) == true }) { return nil }
-                // У приложения без меню ⌘V и остальные некому обработать: поле суфлёра осталось бы без вставки.
-                if event.type == .keyDown, event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock) == .command,
-                   let action = Self.editActions[Int(event.keyCode)],
-                   NSApp.sendAction(action, to: nil, from: nil) {
-                    return nil
-                }
-                let escape = event.type == .keyDown && event.keyCode == 53
-                let click = event.type == .leftMouseDown
-                let window = event.windowNumber
-                MainActor.assumeIsolated {
-                    guard let self else { return }
-                    if escape || (click && window != self.windowNumber) { self.model.setExpanded(false) }
-                }
+                guard event.window === self else { return event }
+                if self?.handleShelfKey(event) == true { return nil }
+                let escape = event.keyCode == 53
+                if escape { self?.model.setExpanded(false) }
                 return escape ? nil : event
             }
         } else {
@@ -203,8 +175,7 @@ final class ConsolePanel: NSPanel {
             menuObservers.removeAll()
             menuTracking = false
             collectionBehavior = OverlayPanel.spaceBehavior
-            [outsideMonitor, localMonitor].compactMap(\.self).forEach(NSEvent.removeMonitor)
-            outsideMonitor = nil
+            if let localMonitor { NSEvent.removeMonitor(localMonitor) }
             localMonitor = nil
             resignKey()
         }
@@ -286,118 +257,6 @@ final class ConsolePanel: NSPanel {
             return true
         }
         return false
-    }
-
-    private func handleTranslationKey(_ event: NSEvent) -> Bool {
-        guard model.tab == .translate else { return false }
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock)
-        if flags == [.command, .shift], Int(event.keyCode) == kVK_ANSI_C,
-           case .done(_, let text) = model.translate.state {
-            model.copyTranslation(text)
-            return true
-        }
-        return false
-    }
-
-    private static let editActions: [Int: Selector] = [
-        kVK_ANSI_V: #selector(NSText.paste(_:)), kVK_ANSI_C: #selector(NSText.copy(_:)), kVK_ANSI_X: #selector(NSText.cut(_:)),
-        kVK_ANSI_A: #selector(NSText.selectAll(_:)), kVK_ANSI_Z: Selector(("undo:")),
-    ]
-
-    /// Прокрутка разбирается здесь, а не в мониторе: поле и списки забирают жест в свой цикл, и монитор его больше не видит.
-    /// Вбок — страницы, вверх-вниз — тому, кто под курсором. Пока направление неясно, события придерживаются.
-    override func sendEvent(_ event: NSEvent) {
-        guard event.type == .scrollWheel, model.expanded else {
-            super.sendEvent(event)
-            return
-        }
-        // Мышь с колесом: фаз у неё нет, каждое событие решается само.
-        if event.phase.isEmpty, event.momentumPhase.isEmpty {
-            guard abs(event.scrollingDeltaX) > abs(event.scrollingDeltaY) else {
-                super.sendEvent(event)
-                return
-            }
-            if isOverHorizontalScroll(event) { super.sendEvent(event) }
-            else { turnPage(event, phase: .wheel) }
-            return
-        }
-        if !event.momentumPhase.isEmpty {
-            if axis.owner == .pages { turnPage(event, phase: .momentum) } else { super.sendEvent(event) }
-            return
-        }
-        if event.phase.contains(.mayBegin) || event.phase.contains(.began) {
-            axis.begin(overHorizontalList: isOverHorizontalScroll(event))
-            if axis.owner == .list {
-                heldEvents = []
-                super.sendEvent(event)
-                return
-            }
-            heldEvents = [event]
-            turnPage(event, phase: .began)
-            return
-        }
-        let ended = event.phase.contains(.ended) || event.phase.contains(.cancelled)
-        if axis.owner == nil, !ended {
-            heldEvents.append(event)
-            guard let owner = axis.feed(dx: event.scrollingDeltaX, dy: event.scrollingDeltaY) else { return }
-            if owner == .list {
-                heldEvents.forEach { super.sendEvent($0) }
-            } else {
-                heldEvents.dropFirst().forEach { turnPage($0, phase: .moved) }
-            }
-            heldEvents = []
-            return
-        }
-        switch axis.owner {
-        case .pages:
-            turnPage(event, phase: ended ? .ended : .moved)
-        case .list:
-            super.sendEvent(event)
-        case nil:
-            // Палец лёг и убран: жест никому не нужен, но начало и конец список должен получить парой.
-            heldEvents.forEach { super.sendEvent($0) }
-            heldEvents = []
-            super.sendEvent(event)
-        }
-    }
-
-    /// Метка задаёт только область жеста, не участвуя в кликах и выборе языка.
-    private func isOverHorizontalScroll(_ event: NSEvent) -> Bool {
-        func containsRegion(_ view: NSView) -> Bool {
-            guard !view.isHidden else { return false }
-            if view is ConsoleHorizontalScrollMarker {
-                return view.bounds.contains(view.convert(event.locationInWindow, from: nil))
-            }
-            return view.subviews.contains(where: containsRegion)
-        }
-        return contentView.map(containsRegion) ?? false
-    }
-
-    private func turnPage(_ event: NSEvent, phase: PageSwipe.Phase) {
-        // Пальцы вправо — следующая страница, при любом направлении прокрутки в системе.
-        let forward = event.isDirectionInvertedFromDevice ? event.scrollingDeltaX : -event.scrollingDeltaX
-        if let step = swipe.feed(dx: forward, dy: event.scrollingDeltaY, phase: phase, at: Date()) {
-            model.movePage(by: step)
-        }
-    }
-
-    /// ← → и цифры листают страницы, если ты не пишешь в поле.
-    private func handlePageKey(_ event: NSEvent) -> Bool {
-        let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock)
-        if flags == .command, let number = [18: 1, 19: 2, 20: 3, 21: 4][Int(event.keyCode)] {
-            model.selectPage(number: number)
-            return true
-        }
-        guard !(firstResponder is NSTextView),
-              event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting([.function, .numericPad, .capsLock]).isEmpty else { return false }
-        switch event.keyCode {
-        case 123: model.movePage(by: -1)
-        case 124: model.movePage(by: 1)
-        default:
-            guard let number = event.characters.flatMap(Int.init), number >= 1 else { return false }
-            model.selectPage(number: number)
-        }
-        return true
     }
 
     func rejoinAllSpaces() {

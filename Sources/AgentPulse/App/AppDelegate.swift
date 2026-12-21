@@ -12,20 +12,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private(set) var panel: OverlayPanel?
     private(set) var consolePanel: ConsolePanel?
     private let consoleHotKey = ConsoleHotKey(id: 1)
-    private let prompterHotKey = ConsoleHotKey(id: 2)
-    private let prompterFaster = ConsoleHotKey(id: 3)
-    private let prompterSlower = ConsoleHotKey(id: 4)
-    private let prompterSentence = ConsoleHotKey(id: 10)
-    private let prompterBack = ConsoleHotKey(id: 7)
-    private let prompterForward = ConsoleHotKey(id: 8)
-    private let prompterVoice = PrompterVoice()
     private let dictationHotKey = ConsoleHotKey(id: 5)
-    private let translateHotKey = ConsoleHotKey(id: 6)
     private let replayDictationHotKey = ConsoleHotKey(id: 11)
     private let correctionHotKey = ConsoleHotKey(id: 9)
     private(set) var dictation: DictationController?
     let trackpadGesture = TrackpadGesture()
-    private var prompterPanel: PrompterPanel?
     private var codexTimer: Timer?
     private var codexRefresh = CodexLimitsRefresh()
     private var codexFetchedAt: Date { codexRefresh.lastAttempt }
@@ -199,8 +190,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         chatWindow?.stop()
         screenshots.stop()
         networkRefreshTask?.cancel()
-        model.console.flushPrompterDraft()
-        model.console.savePrompterCheckpoint()
         senses.forEach { $0.stop() }
         model.markCleanExit()
     }
@@ -315,7 +304,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             MainActor.assumeIsolated { self?.refreshCodex(force: true) }
         }
         refreshCodex(force: true)
-        startPrompter()
         startDictation()
         trackpadGesture.onDoubleTap = { [weak console] in console?.toggle() }
         applyTrackpadGesture()
@@ -343,10 +331,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         // Отладка: `--console-tab shelf` — сразу открыть вкладку.
         if let index = arguments.firstIndex(of: "--console-tab"), index + 1 < arguments.count,
-           let tab = ConsoleModuleID(rawValue: arguments[index + 1]) {
+           arguments[index + 1] == "shelf" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                 console.setExpanded(true)
-                console.tab = tab
             }
         }
     }
@@ -355,44 +342,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func renderConsoleSheet() {
         guard let index = CommandLine.arguments.firstIndex(of: "--console-sheet"), index + 1 < CommandLine.arguments.count else { return }
         let console = ConsoleModel(promo: true)
-        console.translatorEnabled = true
         let folder = URL(filePath: CommandLine.arguments[index + 1])
         let now = Date()
         // Сначала пустая капсула: без данных тоже должно быть понятно.
         ConsoleSheet.renderCapsule(console, to: folder.appending(path: "capsule-empty.png"))
-        // Два наблюдения в каждый завершённый демодень дают измеримый дневной прирост.
-        let today = Calendar.current.startOfDay(for: now)
-        let demoReset = today.addingTimeInterval(-2 * 86_400)
-        var used = 0.0
-        for (index, gain) in [5.0, 3, 12, 4, 8, 2].enumerated() {
-            guard let day = Calendar.current.date(byAdding: .day, value: index - 6, to: today) else { continue }
-            if index == 4 { used = 0 }
-            let reset = index < 4 ? demoReset : demoReset.addingTimeInterval(7 * 86_400)
-            for (hour, value) in [(8, used), (18, used + gain)] {
-                console.recordDailyUsage(.init(service: .codex, windows: [
-                    .init(kind: .week, usedPercent: value, resetsAt: reset)
-                ], at: day.addingTimeInterval(Double(hour) * 3600)))
-            }
-            used += gain
-        }
         console.ingest(LimitSnapshot(service: .codex, windows: [
             LimitWindow(kind: .week, usedPercent: 12, resetsAt: now.addingTimeInterval(5 * 86_400)),
         ], at: now))
         console.addToShelf(["Договор.pdf", "Доклад.key", "Бюджет на год.xlsx", "План.docx", "Архив.zip", "hosts"].map { URL(filePath: "/tmp/\($0)") })
-        console.prompterDraft = "Здравствуйте! Сегодня покажу, что изменилось в Пульте."
         ConsoleSheet.render(console, app: self, to: folder)
         // Длинное: ничего не должно вылезать за край.
         let long = "Очень длинное название, которое не помещается ни в одну строку и проверяет обрезку текста"
         console.addToShelf((1...16).map { URL(filePath: "/tmp/\(long) номер \($0).pdf") })
-        console.prompterDraft = Array(repeating: long, count: 20).joined(separator: " ")
-        if let text = console.pressTranslate(selection: Array(repeating: long, count: 8).joined(separator: " "), clipboard: nil) {
-            console.finishTranslate(source: text, result: .success(Array(repeating: "A very long translated sentence that keeps going", count: 12).joined(separator: " ")))
-        }
         ConsoleSheet.renderStress(console, to: folder)
-        Task {
-            await ConsoleSheet.checkPrompterValidation(to: folder)
-            exit(0)
-        }
+        exit(0)
     }
 
     private func startDictation() {
@@ -426,9 +389,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             released: { [weak console] in console?.releaseDictation() },
             action: { [weak console] in console?.pressDictation() }
         )
-        let translating = translateHotKey.set(code: config.enabled && config.translator && ConsoleTranslator.isAvailable ? kVK_ANSI_T : nil) {
-            [weak self] in self?.dictation?.pressTranslate()
-        }
         let correcting = correctionHotKey.set(
             code: config.enabled && config.dictation && config.accessibility ? kVK_ANSI_R : nil,
             released: { [weak console] in console?.releaseDictation() },
@@ -439,7 +399,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         var busy = model.console.busyKeys.subtracting(["dictation", "translate", "correction", "replay"])
         if !dictating { busy.insert("dictation") }
-        if !translating { busy.insert("translate") }
         if !correcting { busy.insert("correction") }
         if !replaying { busy.insert("replay") }
         model.console.busyKeys = busy
@@ -474,13 +433,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if !on { dictation?.clearHistory() }
     }
 
-    func setTranslatorEnabled(_ on: Bool) {
-        model.config.console.translator = on
-        try? model.config.save()
-        model.console.translatorEnabled = on && ConsoleTranslator.isAvailable
-        applyDictationHotKeys()
-    }
-
     /// Универсальный доступ: система спросит только сейчас, когда ты сам включил.
     func setConsoleAccessibility(_ on: Bool) {
         model.config.console.accessibility = on
@@ -488,105 +440,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         applyDictationHotKeys()
         if on {
             _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-        }
-    }
-
-    private func startPrompter() {
-        let console = model.console
-        let panel = PrompterPanel(model: console)
-        prompterPanel = panel
-        console.onPrompterChange = { [weak self, weak panel] on in
-            guard let self, let panel else { return }
-            self.model.animator.watchesCamera = on
-            // Стрелки заняты только на время суфлёра: они нужны и другим приложениям.
-            self.prompterFaster.set(code: on ? kVK_UpArrow : nil) { [weak console] in console?.changePrompterSpeed(faster: true) }
-            self.prompterSlower.set(code: on ? kVK_DownArrow : nil) { [weak console] in console?.changePrompterSpeed(faster: false) }
-            let sentenceRegistered = self.prompterSentence.set(code: on ? kVK_Delete : nil) { [weak console] in console?.restartPrompterSentence() }
-            self.model.console.busyKeys = sentenceRegistered ? self.model.console.busyKeys.subtracting(["sentence"]) : self.model.console.busyKeys.union(["sentence"])
-            self.prompterBack.set(code: on ? kVK_LeftArrow : nil) { [weak console] in console?.jumpPrompter(lines: -1) }
-            self.prompterForward.set(code: on ? kVK_RightArrow : nil) { [weak console] in console?.jumpPrompter(lines: 1) }
-            if on {
-                panel.show(fallback: self.consoleScreen, hiddenFromSharing: self.model.config.console.prompterHidden)
-            } else {
-                panel.hide()
-            }
-        }
-        console.onPrompterVoice = { [weak self, weak console] on in
-            guard let self else { return }
-            if on, let console { self.prompterVoice.start(text: console.prompter.script.text) } else { self.prompterVoice.stop() }
-        }
-        console.onPrompterSpeed = { [weak self] speed in
-            self?.model.config.console.prompterSpeed = speed
-            try? self?.model.config.save()
-        }
-        console.onPrompterMarkupChange = { [weak self] value in
-            self?.model.config.console.prompterMarkup = value
-            try? self?.model.config.save()
-        }
-        console.onPrompterVoiceToggle = { [weak self] on in self?.setPrompterVoice(on) }
-        prompterVoice.onWords = { [weak console] in console?.prompterHeard($0) }
-        prompterVoice.onFailure = { [weak console, weak self] failure in
-            console?.prompterVoiceFailed(failure.rawValue)
-            self?.model.config.console.prompterVoice = false
-            try? self?.model.config.save()
-        }
-        applyPrompterHotKey()
-        // Отладка: `--prompter-demo [голос]` — сразу запустить подставной текст.
-        if let index = CommandLine.arguments.firstIndex(of: "--prompter-demo") {
-            console.prompterDraft = Self.prompterDemo
-            if index + 1 < CommandLine.arguments.count, CommandLine.arguments[index + 1] == "голос" {
-                console.setPrompterFollowsVoice(true)
-            }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { console.startPrompter() }
-        }
-    }
-
-    private static let prompterDemo = """
-    Добрый день, коллеги. Сегодня расскажу про новый экран оплаты и про то, что мы узнали за две недели тестов.
-    Начну с главного: люди стали быстрее находить нужную кнопку, а ошибок при вводе карты стало заметно меньше.
-    Дальше покажу, что ещё предстоит сделать до конца месяца и где нам понадобится помощь.
-    """
-
-    func applyPrompterHotKey() {
-        let on = model.config.console.enabled && model.config.console.prompter
-        let registered = prompterHotKey.set(code: on ? kVK_ANSI_P : nil) { [weak self] in self?.model.console.togglePrompter() }
-        model.console.busyKeys = registered ? model.console.busyKeys.subtracting(["prompter"]) : model.console.busyKeys.union(["prompter"])
-    }
-
-    func setPrompterEnabled(_ on: Bool) {
-        model.config.console.prompter = on
-        try? model.config.save()
-        if !on {
-            model.console.stopPrompter()
-            model.console.setExpanded(false)
-        }
-        model.console.prompterEnabled = on
-        applyPrompterHotKey()
-    }
-
-    func setPrompterTextSize(_ size: PrompterTextSize) {
-        model.config.console.prompterTextSize = size
-        try? model.config.save()
-        model.console.prompterTextSize = size
-    }
-
-    func setPrompterHidden(_ on: Bool) {
-        model.config.console.prompterHidden = on
-        try? model.config.save()
-        prompterPanel?.sharingType = on ? .none : .readOnly
-    }
-
-    func setPrompterVoice(_ on: Bool) {
-        model.config.console.prompterVoice = on
-        try? model.config.save()
-        model.console.setPrompterFollowsVoice(on)
-        guard on else { return }
-        let text = model.console.prompterDraft
-        Task { [weak self] in
-            guard let failure = await PrompterVoice.check(text: text), let self else { return }
-            self.model.console.prompterVoiceFailed(failure.rawValue)
-            self.model.config.console.prompterVoice = false
-            try? self.model.config.save()
         }
     }
 
@@ -639,9 +492,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if !on { model.console.setExpanded(false) }
         updateConsoleVisibility()
         applyConsoleHotKey()
-        if !on { model.console.stopPrompter() }
-        model.console.prompterEnabled = on && model.config.console.prompter
-        applyPrompterHotKey()
         if !on { model.console.releaseDictation(); dictation?.forgetRecentDictation() }
         applyDictationHotKeys()
         if on { refreshCodex(force: true) }
@@ -738,7 +588,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if codexRefresh.select(profile) {
             // В том числе первый запуск: кеш без подтверждённого профиля нельзя показывать как его лимиты.
             model.console.clearLimits(.codex)
-            model.console.selectUsageProfile(profile)
             model.codexStatus = "Проверяю выбранный профиль…"
             model.console.limitRefreshProblems[.codex] = nil
         }
@@ -760,7 +609,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 // Применяем синхронно на главном акторе: переключение не вклинится между проверкой и записью.
                 let hasWeek = snapshot?.windows.contains { $0.kind == .week } == true
                 if hasWeek, let snapshot {
-                    self.model.console.recordDailyUsage(snapshot)
                     self.model.console.ingest(snapshot)
                     self.model.console.limits.book.save()
                 }
