@@ -27,7 +27,7 @@ private final class ConsoleHostingView<Content: View>: NSHostingView<Content> {
 
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
         onDropTarget?(false)
-        guard !(sender.draggingSource is ShelfDragView) else { return false }
+        guard acceptsFiles?() == true, !(sender.draggingSource is ShelfDragView) else { return false }
         let urls = DroppedFiles.urls(sender)
         onDrop?(urls)
         return !urls.isEmpty
@@ -43,7 +43,13 @@ final class ConsolePanel: NSPanel {
     private let model: ConsoleModel
     private let shelfPreview = ShelfPreviewSource()
     private var shrinkTask: Task<Void, Never>?
+    private var wheel = ShelfWheel()
     private var localMonitor: Any?
+    private var outsideMonitor: Any?
+    private var outsidePress: CGPoint?
+    private static let outsideEvents: NSEvent.EventTypeMask = [
+        .leftMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseDown, .otherMouseDown
+    ]
     private var menuObservers: [NSObjectProtocol] = []
     private var menuTracking = false
     private weak var placedScreen: NSScreen?
@@ -63,15 +69,17 @@ final class ConsolePanel: NSPanel {
         collectionBehavior = OverlayPanel.spaceBehavior
         isOpaque = false
         backgroundColor = .clear
-        // Чёрное на тёмных окнах держится на тени: одного тонкого края мало.
-        hasShadow = true
+        hasShadow = !model.presentsShelf
         hidesOnDeactivate = false
         isMovable = false
         let host = ConsoleHostingView(rootView: ConsoleRootView(model: model))
         host.sizingOptions = []
         host.registerForDraggedTypes([.fileURL])
-        host.acceptsFiles = { [weak model] in model?.shelfEnabled == true }
-        host.onDropTarget = { [weak model] on in model?.dropTargeted = on }
+        host.acceptsFiles = { [weak model] in model?.acceptsShelfFiles == true }
+        host.onDropTarget = { [weak self] on in
+            if on { self?.outsidePress = nil }
+            self?.model.dropTargeted = on
+        }
         host.onDrop = { [weak model] urls in model?.dropOnShelf(urls) }
         contentView = host
         model.onShelfPreview = { [weak self] urls, index, toggle in self?.showShelfPreview(urls, index: index, toggle: toggle) }
@@ -85,23 +93,27 @@ final class ConsolePanel: NSPanel {
     override var canBecomeKey: Bool { model.expanded }
     override var canBecomeMain: Bool { false }
 
-    /// Пульт в углу, напротив маскота: капсула на уровне Dock, раскрытая панель над ним.
-    /// Перетаскивание меняет только отступ маскота.
-    func place(on screen: NSScreen, anchor: PulseConfig.Display.Anchor, animated: Bool = false) {
+    /// Правая четверть экрана. Бейдж принадлежит окну маскота, здесь только веер и диктовка.
+    func place(on screen: NSScreen, anchor: PulseConfig.Display.Anchor, mascotTop: CGFloat? = nil, mascotX: CGFloat? = nil) {
+        ignoresMouseEvents = model.closingShelf
+        // У карточек свои тени. Системная тень обводит их общий силуэт чёрным.
+        hasShadow = !model.presentsShelf
         let dock = DockReader.read()
         let visible = screen.visibleFrame
-        model.onLeft = anchor.isRight
-        model.fit = ConsoleLayout.fit(screenWidth: screen.frame.width, dock: dock)
-        model.activeWidth = ConsoleLayout.activeWidth(screenWidth: screen.frame.width, dock: dock)
-        model.expandedGap = ConsoleLayout.gap(screen: screen.frame, visible: visible)
+        let count = model.visibleShelfCards.count
+        let bottom = max(ShelfFan.bottom(screen: screen.frame, visible: visible, dock: dock, count: count),
+                         (mascotTop ?? visible.minY) + ConsoleLayout.screenGap)
+        model.fanScale = ShelfFan.scale(visible: visible, bottom: bottom, count: count)
         let size = model.panelSize
         model.placedSize = size
         placedScreen = screen
         placedVisible = visible
-        apply(NSRect(
-            x: ConsoleLayout.x(visible: visible, width: size.width, onLeft: model.onLeft),
-            y: ConsoleLayout.capsuleY(screen: screen.frame, visible: visible), width: size.width, height: size.height
-        ))
+        var right = visible.maxX - ConsoleLayout.screenGap
+        if model.presentsShelf, count == 1, let mascotX {
+            // У одиночной карточки центр над маскотом, даже при нестандартном размере тела.
+            right = min(visible.maxX - 4, max(visible.minX + size.width, mascotX + 66 * model.fanScale))
+        }
+        apply(NSRect(x: right - size.width, y: bottom, width: size.width, height: size.height))
     }
 
     /// macOS может передвинуть окно при смене мониторов/рабочих столов, не изменив NSScreen.
@@ -118,7 +130,7 @@ final class ConsolePanel: NSPanel {
         shrinkTask = nil
         intendedFrame = target
         let grows = target.width >= frame.width && target.height >= frame.height
-        if grows {
+        if grows || model.presentsShelf {
             setFrame(target, display: true)
             refreshShadow()
             return
@@ -139,9 +151,34 @@ final class ConsolePanel: NSPanel {
 
     /// Тень считается по содержимому окна, поэтому обновляется после анимации формы.
     private func refreshShadow() {
+        guard hasShadow else { return }
         invalidateShadow()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
             MainActor.assumeIsolated { self?.invalidateShadow() }
+        }
+    }
+
+    /// Finder получает нажатие ещё до начала перетаскивания. Закрываем только
+    /// завершённый клик снаружи. Отпускание после drag из самой Библиотеки пропускаем.
+    func trackOutsideClick(_ type: NSEvent.EventType, at point: CGPoint) {
+        guard model.expanded, !menuTracking, NSApp.modalWindow == nil else {
+            outsidePress = nil
+            return
+        }
+        switch type {
+        case .leftMouseDown:
+            outsidePress = point
+        case .leftMouseDragged, .leftMouseUp:
+            guard let start = outsidePress else { return }
+            if hypot(start.x - point.x, start.y - point.y) >= 4 {
+                outsidePress = nil
+            } else if type == .leftMouseUp {
+                outsidePress = nil
+                model.setExpanded(false)
+            }
+        case .rightMouseDown, .otherMouseDown:
+            model.setExpanded(false)
+        default: break
         }
     }
 
@@ -159,11 +196,26 @@ final class ConsolePanel: NSPanel {
             if overFullScreen { collectionBehavior = OverlayPanel.spaceBehavior.union(.fullScreenAuxiliary) }
             orderFrontRegardless()
             makeKey()
-            // Finder получает нажатие до начала drag. Библиотеку закрываем явно.
-            localMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            // Только события мыши и только на время раскрытия. Не перехватываем
+            // первый клик в чужом окне и не следим за потерей фокуса.
+            if !model.promoMode {
+                outsideMonitor = NSEvent.addGlobalMonitorForEvents(matching: Self.outsideEvents) { [weak self] event in
+                    MainActor.assumeIsolated { self?.trackOutsideClick(event.type, at: event.locationInWindow) }
+                }
+            }
+            let mask = model.promoMode ? NSEvent.EventTypeMask.keyDown : Self.outsideEvents.union(.keyDown)
+            localMonitor = NSEvent.addLocalMonitorForEvents(matching: mask) { [weak self] event in
                 if event.window is QLPreviewPanel { return event }
                 if MainActor.assumeIsolated({ self?.menuTracking == true }) { return event }
-                guard event.window === self else { return event }
+                guard event.window === self else {
+                    // Левый клик по маскоту уже переключает веер своим жестом.
+                    if event.type != .keyDown, !(event.window is OverlayPanel && event.buttonNumber == 0) {
+                        let point = event.window?.convertPoint(toScreen: event.locationInWindow) ?? event.locationInWindow
+                        self?.trackOutsideClick(event.type, at: point)
+                    }
+                    return event
+                }
+                guard event.type == .keyDown else { return event }
                 if self?.handleShelfKey(event) == true { return nil }
                 let escape = event.keyCode == 53
                 if escape { self?.model.setExpanded(false) }
@@ -178,6 +230,9 @@ final class ConsolePanel: NSPanel {
             collectionBehavior = OverlayPanel.spaceBehavior
             if let localMonitor { NSEvent.removeMonitor(localMonitor) }
             localMonitor = nil
+            if let outsideMonitor { NSEvent.removeMonitor(outsideMonitor) }
+            outsideMonitor = nil
+            outsidePress = nil
             resignKey()
         }
     }
@@ -213,7 +268,19 @@ final class ConsolePanel: NSPanel {
         }
     }
 
-    /// ⌘A и Delete на странице «Файлы»: выделить всё и убрать выбранное.
+    override func sendEvent(_ event: NSEvent) {
+        if event.type == .scrollWheel, model.expanded, model.shelfEnabled, model.shelfPages > 1 {
+            guard event.momentumPhase.isEmpty else { return }
+            let step = wheel.step(delta: event.scrollingDeltaY, inverted: event.isDirectionInvertedFromDevice,
+                                  precise: event.hasPreciseScrollingDeltas, began: event.phase.contains(.began),
+                                  time: event.timestamp)
+            if step != 0 { model.turnShelf(to: model.shelfPage + step) }
+            return
+        }
+        super.sendEvent(event)
+    }
+
+    /// Клавиши Библиотеки.
     private func handleShelfKey(_ event: NSEvent) -> Bool {
         guard model.shelfEnabled else { return false }
         if event.keyCode == 53, model.activeStack != nil {
@@ -224,7 +291,7 @@ final class ConsolePanel: NSPanel {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock)
         let navigationFlags = flags.subtracting([.function, .numericPad])
         if navigationFlags.isEmpty || navigationFlags == .shift,
-           let step = [123: -1, 124: 1, 125: ConsoleLayout.shelfColumns, 126: -ConsoleLayout.shelfColumns][Int(event.keyCode)] {
+           let step = [123: -1, 124: 1, 125: 1, 126: -1][Int(event.keyCode)] {
             model.moveShelfSelection(by: step, extending: navigationFlags == .shift)
             return true
         }
@@ -246,6 +313,10 @@ final class ConsolePanel: NSPanel {
         }
         if flags == .command, Int(event.keyCode) == kVK_ANSI_Z, model.shelfHistory.canUndo {
             model.undoShelf()
+            return true
+        }
+        if flags == .command, Int(event.keyCode) == kVK_ANSI_O {
+            if model.acceptsShelfFiles { model.chooseFiles() }
             return true
         }
         if flags == .command, Int(event.keyCode) == kVK_ANSI_A {

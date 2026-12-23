@@ -49,7 +49,7 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: b.path))
     }
 
-    @Test func restoreKeepsOrderCapacityAndTemporarilyUnavailableFiles() throws {
+    @Test func restoreKeepsOrderAndTemporarilyUnavailableFiles() throws {
         let root = try folder()
         defer { try? FileManager.default.removeItem(at: root) }
         let storage = root.appending(path: "shelf.json")
@@ -57,7 +57,7 @@ import Testing
         let input = [try #require(URL(string: "https://example.com/file.pdf"))] + [urls[0]] + urls
         try JSONEncoder().encode(input).write(to: storage)
         let restored = ShelfModule.load(from: storage)
-        #expect(restored.items.map(\.url) == Array(urls.prefix(ShelfModule.capacity)))
+        #expect(restored.items.map(\.url) == urls)
     }
 
     @Test func absentOrCorruptStorageDoesNotPreventLaunch() throws {

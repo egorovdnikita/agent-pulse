@@ -8,6 +8,9 @@ import SwiftUI
 final class OverlayPanel: NSPanel {
     private let model: PulseModel
     private var currentScreen: NSScreen?
+    private var lastVisible = CGRect.zero
+    private var dockLift = 0.0
+    private var dockChecked = Date.distantPast
 
     private weak var owner: AppDelegate?
 
@@ -38,9 +41,12 @@ final class OverlayPanel: NSPanel {
         }
         let host = FirstMouseHostingView(rootView: PillView(model: model, app: app))
         // Файл на маскота: что за файл, мозг не знает, ссылка сразу уходит на полку Пульта.
-        host.registerForDraggedTypes([.fileURL])
-        host.acceptsFiles = { [weak model] in model?.console.shelfEnabled == true && model?.cursorOverMascot == true }
-        host.onDrop = { [weak model] urls in model?.feedMascot(urls) }
+        host.configureShelfDrop(console: model.console, target: { [weak model] in
+            guard let model, let center = model.animator.screenCenter else { return nil }
+            return (center, model.config.display.mascotSize)
+        }, accepted: { [weak model] in
+            model?.inbox.yield(.signal(Signal(.console, .fileEaten)))
+        })
         // Размер панели задаём сами. Иначе хост пересчитывает размеры окна на каждом кадре анимации —
         // это был главный расход CPU в простое.
         host.sizingOptions = []
@@ -63,8 +69,13 @@ final class OverlayPanel: NSPanel {
 
     func followActiveScreen() {
         // Курсор ушёл на другой монитор или Dock переехал — панель следует.
-        guard let screen = targetScreen(), screen != currentScreen else { return }
-        reposition()
+        guard let screen = targetScreen() else { return }
+        if screen != currentScreen || screen.visibleFrame != lastVisible {
+            reposition()
+        } else if Date().timeIntervalSince(dockChecked) > 2 {
+            dockChecked = Date()
+            if lift(on: screen) != dockLift { reposition() }
+        }
     }
 
     /// Позиция — анкер + отступ на текущем мониторе, а не абсолютные координаты:
@@ -73,10 +84,18 @@ final class OverlayPanel: NSPanel {
         guard motion == nil, !dragging, peek == .none, !walking else { return }
         guard let screen = targetScreen() else { return }
         currentScreen = screen
+        lastVisible = screen.visibleFrame
+        dockLift = lift(on: screen)
         let size = PillView.size(diameter: model.config.display.mascotSize)
         setFrame(NSRect(origin: homeOrigin(on: screen), size: size), display: true)
         updateCenter()
         model.animator.zzzSide = model.config.display.anchor.isRight ? -1 : 1
+    }
+
+    private func lift(on screen: NSScreen) -> Double {
+        guard !model.config.display.anchor.isTop else { return 0 }
+        return ShelfFan.mascotLift(screen: screen.frame, visible: screen.visibleFrame,
+                                   dock: DockReader.read(), diameter: model.config.display.mascotSize)
     }
 
     /// Угол по умолчанию: по горизонтали внутри видимой области (боковой Dock не перекрываем);
@@ -87,7 +106,7 @@ final class OverlayPanel: NSPanel {
         let visible = screen.visibleFrame
         let margin = 12.0
         let x = display.anchor.isRight ? visible.maxX - size.width - margin : visible.minX + margin
-        let y = display.anchor.isTop ? visible.maxY - size.height - margin : screen.frame.minY + 4
+        let y = display.anchor.isTop ? visible.maxY - size.height - margin : screen.frame.minY + 4 + dockLift
         return NSPoint(x: x, y: y)
     }
 
@@ -135,7 +154,7 @@ final class OverlayPanel: NSPanel {
         let size = PillView.size(diameter: model.config.display.mascotSize)
         let row = PillView.rowHeight(diameter: model.config.display.mascotSize)
         let top = model.config.display.anchor.isTop
-        let minY = top ? bounds.minY - (size.height - row) : bounds.minY
+        let minY = top ? bounds.minY - (size.height - row) : bounds.minY + dockLift
         let maxY = top ? bounds.maxY - size.height : bounds.maxY - row - (size.height - row)
         return NSPoint(
             x: min(max(origin.x, bounds.minX), bounds.maxX - size.width),
@@ -221,7 +240,7 @@ final class OverlayPanel: NSPanel {
     private func floorY(_ bounds: CGRect) -> Double {
         let size = PillView.size(diameter: model.config.display.mascotSize)
         let row = PillView.rowHeight(diameter: model.config.display.mascotSize)
-        return (model.config.display.anchor.isTop ? bounds.minY - (size.height - row) : bounds.minY) + 4
+        return (model.config.display.anchor.isTop ? bounds.minY - (size.height - row) : bounds.minY + dockLift) + 4
     }
 
     /// Падение на пол с затухающими отскоками, затем — обычное приземление.
@@ -424,24 +443,51 @@ final class OverlayPanel: NSPanel {
 
 /// Клик по маскоту срабатывает с первого раза, без предварительной активации окна.
 final class FirstMouseHostingView<Content: View>: NSHostingView<Content> {
-    var acceptsFiles: (() -> Bool)?
-    var onDrop: (([URL]) -> Void)?
+    private weak var console: ConsoleModel?
+    private var target: (() -> (center: CGPoint, diameter: Double)?)?
+    private var accepted: (() -> Void)?
+
+    func configureShelfDrop(console: ConsoleModel, target: @escaping () -> (CGPoint, Double)?,
+                            accepted: @escaping () -> Void) {
+        self.console = console
+        self.target = target
+        self.accepted = accepted
+        registerForDraggedTypes([.fileURL])
+    }
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    /// Координаты берём из события drag, чтобы не зависеть от задержки опроса курсора.
+    private func accepts(_ sender: any NSDraggingInfo) -> Bool {
+        guard let window, let console, console.enabled, console.acceptsShelfFiles,
+              !(sender.draggingSource is ShelfDragView), sender.draggingSourceOperationMask.contains(.copy),
+              sender.draggingPasteboard.availableType(from: [.fileURL]) != nil,
+              let (center, diameter) = target?() else { return false }
+        let point = window.convertPoint(toScreen: sender.draggingLocation)
+        let dx = point.x - center.x, dy = point.y - center.y
+        if hypot(dx, dy) <= diameter / 2 + 4 { return true }
+        return MascotBadge(model: console).contains(point, center: center, diameter: diameter)
+    }
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         draggingUpdated(sender)
     }
 
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        acceptsFiles?() == true ? .copy : []
+        accepts(sender) ? .copy : []
     }
 
+    override func prepareForDragOperation(_ sender: any NSDraggingInfo) -> Bool { accepts(sender) }
+
     override func performDragOperation(_ sender: any NSDraggingInfo) -> Bool {
-        guard acceptsFiles?() == true else { return false }
+        guard accepts(sender), let console else { return false }
         let urls = DroppedFiles.urls(sender)
-        onDrop?(urls)
-        return !urls.isEmpty
+        guard !urls.isEmpty else { return false }
+        let before = console.shelf.items.count
+        console.dropOnShelf(urls)
+        guard console.shelf.items.count > before else { return false }
+        accepted?()
+        return true
     }
 }
 

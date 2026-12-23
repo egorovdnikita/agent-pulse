@@ -19,7 +19,7 @@ import Testing
         _ = NSApplication.shared
         let model = ConsoleModel(promo: true)
         model.addToShelf(["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"].map { URL(fileURLWithPath: "/tmp/pulse-example/" + $0) })
-        let height = 242.0
+        let height = ShelfFan.height
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: ShelfTab(model: model).frame(width: 640, height: height))
         window.orderFrontRegardless()
@@ -30,7 +30,7 @@ import Testing
         // Центр превью плитки в координатах окна (у окна ось Y снизу вверх).
         func point(_ index: Int) -> NSPoint {
             let frame = frames[order[index]]!
-            return NSPoint(x: frame.midX + 8, y: height - (frame.minY + 38))
+            return NSPoint(x: frame.midX + 8, y: height - frame.midY)
         }
         click(window, at: point(0), flags: [])
         #expect(model.shelfSelection.urls == [order[0]])
@@ -39,7 +39,7 @@ import Testing
         click(window, at: point(4), flags: .command)
         #expect(model.shelfSelection.urls == Set(order[0...2]).union([order[4]]))
         // Пустое место под плитками по-прежнему снимает выделение.
-        click(window, at: NSPoint(x: frames[order[6 < order.count ? 6 : order.count - 1]]!.maxX + 60, y: height - (frames[order[0]]!.maxY + 20)), flags: [])
+        click(window, at: NSPoint(x: 590, y: height - 300), flags: [])
         #expect(model.shelfSelection.isEmpty)
     }
 
@@ -48,8 +48,8 @@ import Testing
         _ = NSApplication.shared
         let model = ConsoleModel(promo: true)
         model.addToShelf(["a.txt", "b.txt", "c.txt", "d.txt", "e.txt"].map { URL(fileURLWithPath: "/tmp/pulse-example/" + $0) })
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: 242), styleMask: [.borderless], backing: .buffered, defer: false)
-        window.contentView = NSHostingView(rootView: ShelfTab(model: model).frame(width: 640, height: 242))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: ShelfFan.height), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.contentView = NSHostingView(rootView: ShelfTab(model: model).frame(width: 640, height: ShelfFan.height))
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
@@ -57,7 +57,7 @@ import Testing
         func hoverViews(_ view: NSView) -> [NSView] {
             (String(describing: type(of: view)) == "ShelfHoverView" ? [view] : []) + view.subviews.flatMap(hoverViews)
         }
-        let views = hoverViews(window.contentView!).sorted { $0.convert($0.bounds, to: nil).minX < $1.convert($1.bounds, to: nil).minX }
+        let views = hoverViews(window.contentView!).sorted { $0.convert($0.bounds, to: nil).minX > $1.convert($1.bounds, to: nil).minX }
         #expect(views.count == 5)
         func send(_ type: NSEvent.EventType, _ index: Int) {
             #expect(views[index].trackingAreas.count == 1)

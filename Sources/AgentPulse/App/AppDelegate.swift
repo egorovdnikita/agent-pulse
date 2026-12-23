@@ -290,8 +290,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 wasExpanded = console.expanded
                 self.consolePanel?.expandedChanged(overFullScreen: self.fullScreenHidden)
                 if console.expanded { self.refreshCodex(force: false) }
-                self.updateConsoleVisibility()
             }
+            self.updateConsoleVisibility()
         }
         placeConsole()
         updateConsoleVisibility()
@@ -450,7 +450,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func placeConsole() {
         guard let consolePanel, let screen = consoleScreen else { return }
         placedConsoleScreen = screen
-        consolePanel.place(on: screen, anchor: model.config.display.anchor)
+        let d = model.config.display.mascotSize
+        let center = model.animator.screenCenter
+        let nearCorner = center.map { $0.x > screen.visibleFrame.maxX - 180 && $0.y < screen.visibleFrame.minY + 160 } ?? false
+        let top = nearCorner ? center.map { CGFloat($0.y + d / 2) } : nil
+        consolePanel.place(on: screen, anchor: model.config.display.anchor, mascotTop: top,
+                           mascotX: nearCorner ? center?.x : nil)
     }
 
     private func followConsoleScreen() {
@@ -466,7 +471,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func updateConsoleVisibility() {
         guard let consolePanel else { return }
         let console = model.console
-        let show = console.enabled && (!fullScreenHidden || console.showsOverFullScreen)
+        let show = console.enabled && console.showsOverFullScreen
         if show, !consolePanel.isVisible {
             consolePanel.rejoinAllSpaces()
             consolePanel.orderFrontRegardless()
@@ -523,7 +528,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.config.console.shelf = on
         try? model.config.save()
         model.console.shelfEnabled = on
-        if !on { model.console.clearShelfSelection() }
+        if !on { model.console.setExpanded(false); model.console.clearShelfSelection() }
         startScreenshots()
     }
 
@@ -602,12 +607,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let self else { return }
             let accepted = self.codexRefresh.finish(request)
             self.model.console.refreshingLimits.remove(.codex)
+                    self.model.console.limits.book.save()
             if accepted, self.model.config.console.enabled, self.model.config.console.limits {
                 // Применяем синхронно на главном акторе: переключение не вклинится между проверкой и записью.
                 let hasWeek = snapshot?.windows.contains { $0.kind == .week } == true
                 if hasWeek, let snapshot {
                     self.model.console.ingest(snapshot)
-                    self.model.console.limits.book.save()
                 }
                 let problem = "Не удалось обновить: проверь вход в выбранный профиль Codex"
                 self.model.codexStatus = hasWeek ? "Работает" : problem
@@ -676,6 +681,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Одно окно «Настройки» с вкладками; `tab` — сразу открыть нужную. Пока окно открыто,
     /// у приложения есть иконка в Dock и меню — как у обычного окна настроек; закрыли — снова только маскот.
     func showMenu() {
+        model.console.setExpanded(false)
         // Системное меню у курсора, как контекстное меню любого окна.
         PulseMenu.make(app: self).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
@@ -724,6 +730,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.config.display.mascotSize = size
         try? model.config.save()
         panel?.reposition()
+        placeConsole()
     }
 
     // MARK: - Чат в Claude desktop

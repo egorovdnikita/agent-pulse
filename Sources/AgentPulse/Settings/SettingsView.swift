@@ -522,7 +522,7 @@ private struct ConsoleSettings: View {
                     ModuleOption {
                         Toggle(isOn: Binding(get: { settings.shelfScreenshots }, set: { app.setShelfScreenshots($0) })) {
                             Text("Новые снимки экрана")
-                            Text("Когда Библиотека заполнена, новый снимок заменяет самый старый незакреплённый").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)
+                            Text("Снимки с паузой до минуты собираются в серию. До \(ShelfModule.capacity) файлов без автоматического удаления").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)
                         }
                     }
                 }

@@ -4,10 +4,10 @@ import QuickLookThumbnailing
 
 /// Миниатюры файлов на полке.
 enum ShelfThumbnails {
-    /// Превью картинки для плитки; не вышло — плитка покажет лист с меткой.
+    /// Если Quick Look недоступен, карточка покажет системный значок изображения.
     static func preview(for url: URL) async -> NSImage? {
         let request = await QLThumbnailGenerator.Request(
-            fileAt: url, size: CGSize(width: 96, height: 96), scale: NSScreen.main?.backingScaleFactor ?? 2,
+            fileAt: url, size: CGSize(width: 128, height: 112), scale: NSScreen.main?.backingScaleFactor ?? 2,
             representationTypes: .thumbnail
         )
         return try? await QLThumbnailGenerator.shared.generateBestRepresentation(for: request).nsImage

@@ -318,19 +318,18 @@ enum ConsoleSheet {
     static func render(_ model: ConsoleModel, to folder: URL) async {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         write(CapsulePreview(model: model), size: CGSize(width: model.capsuleWidth + 16, height: 48), to: folder.appending(path: "capsule.png"))
-        model.showPanelNow()
-        var panel: CGSize { CGSize(width: ConsoleLayout.expandedWidth + 16, height: model.libraryHeight + 16) }
+        var panel: CGSize { CGSize(width: model.libraryWidth + 16, height: model.libraryHeight + 16) }
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let directory = root.appending(path: "Макеты", directoryHint: .isDirectory)
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        let examples = ["Обзор", "Экран", "Окно", "Снимок", "Фото"]
+        let examples = ["Обзор", "Экран", "Окно", "Фото", "Эскиз"] + (1...10).map { "Снимок-\($0)" }
         let images = examples.map { root.appending(path: $0 + ".png") }
         for (i, file) in images.enumerated() {
             let size = i == 1 ? CGSize(width: 120, height: 220) : CGSize(width: 240, height: 160)
             let image = NSImage(size: size, flipped: false) { rect in
                 let colors: [NSColor] = [.systemOrange, .systemTeal, .systemBlue, .systemPurple, .systemPink]
-                NSGradient(starting: colors[i], ending: colors[(i + 1) % colors.count])?.draw(in: rect, angle: 45)
+                NSGradient(starting: colors[i % colors.count], ending: colors[(i + 1) % colors.count])?.draw(in: rect, angle: 45)
                 NSColor.white.withAlphaComponent(0.75).setFill()
                 NSBezierPath(ovalIn: CGRect(x: 24, y: 30, width: 66, height: 66)).fill()
                 return true
@@ -339,23 +338,40 @@ enum ConsoleSheet {
                 try? NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:])?.write(to: file)
             }
         }
+        for count in [1, 2, 6] {
+            model.addToShelf(Array(images.prefix(count)))
+            model.showPanelNow()
+            for _ in 0..<40 where model.shelfPreviews.count < count { try? await Task.sleep(for: .milliseconds(100)) }
+            write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf-\(count).png"))
+        }
+        model.clearShelf()
         model.addToShelf(["Договор.pdf", "Бюджет.xlsx", "План.docx"].map { root.appending(path: $0) } + images + [directory])
-        for _ in 0..<40 where model.shelfPreviews.count < images.count { try? await Task.sleep(for: .milliseconds(100)) }
-        model.stackShelf(Array(images.suffix(2)), on: images[2])
+        model.showPanelNow()
+        let series = Array(images.suffix(10))
+        model.stackShelf(Array(series.dropFirst()), on: series[0])
+        func waitForImages(_ count: Int) async {
+            for _ in 0..<40 where model.shelfPreviews.count < count { try? await Task.sleep(for: .milliseconds(100)) }
+        }
         model.clearShelfSelection()
+        await waitForImages(8)
         write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf.png"))
-        model.openShelfFiles(from: images[4])
+        model.openShelfFiles(from: series[9])
+        await waitForImages(10)
+        model.selectAllShelf()
+        for i in [2, 7] { model.clickShelf(series[i], flags: .command) }
         write(PanelPreview(model: model), size: panel, to: folder.appending(path: "stack.png"))
         model.showStack(nil)
-        // Выделенные файлы.
-        model.tab = .shelf
+        await waitForImages(8)
         model.selectAllShelf()
         write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf-selected.png"))
         model.clearShelfSelection()
         model.clearShelf()
-        write(PanelPreview(model: model), size: panel, to: folder.appending(path: "shelf-empty.png"))
+        let empty = MascotControl(animator: MascotAnimator(), console: model, diameter: 52,
+                                  paused: true, lowFrameRate: false, tap: {}, drag: {}, endDrag: {})
+        write(empty, size: CGSize(width: 144, height: 136), to: folder.appending(path: "shelf-empty.png"))
         let long = "Очень длинное название для проверки обрезки текста"
         model.addToShelf((1...ShelfModule.capacity).map { root.appending(path: "\(long) номер \($0).pdf") })
+        model.showPanelNow()
         write(PanelPreview(model: model), size: panel, to: folder.appending(path: "stress-shelf.png"))
     }
 

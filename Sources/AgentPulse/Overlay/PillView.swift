@@ -71,20 +71,9 @@ struct PillView: View {
     }
 
     private func mascot(_ diameter: Double) -> some View {
-        MascotView(
-            animator: model.animator,
-            diameter: diameter,
-            paused: !model.overlayVisible || model.overlayOccluded,
-            lowFrameRate: model.state == .sleep
-        )
-        .contentShape(Circle())
-        .onTapGesture { model.tapMascot() }
-        // Перетаскивание и бросок: окно двигает панель по положению курсора на экране.
-        .gesture(
-            DragGesture(minimumDistance: 4)
-                .onChanged { _ in app.panel?.dragChanged() }
-                .onEnded { _ in app.panel?.dragEnded() }
-        )
+        MascotControl(animator: model.animator, console: model.console, diameter: diameter,
+                      paused: !model.overlayVisible || model.overlayOccluded, lowFrameRate: model.state == .sleep,
+                      tap: model.tapMascot, drag: { app.panel?.dragChanged() }, endDrag: { app.panel?.dragEnded() })
     }
 
     private func bubbleSlot(tailOnRight: Bool) -> some View {
@@ -101,6 +90,45 @@ struct PillView: View {
             }
         }
         .frame(width: BubbleView.maxWidth, alignment: tailOnRight ? .trailing : .leading)
+        .zIndex(1) // В пересечении с полем маскота клик принадлежит облачку.
         .animation(reduceMotion ? .easeOut(duration: 0.2) : .spring(duration: 0.18), value: model.bubbleKey)
+    }
+}
+
+/// Бейдж и тело имеют один центр и общий обработчик клика и перетаскивания.
+struct MascotControl: View {
+    static func clickArea(center: CGPoint, diameter: Double) -> CGRect {
+        let box = MascotView.boxSize(diameter)
+        let top = min(box / 2, diameter / 2 + 16)
+        return CGRect(x: center.x - box / 2, y: center.y - box / 2,
+                      width: box, height: box / 2 + top)
+    }
+
+    let animator: MascotAnimator
+    let console: ConsoleModel
+    let diameter: Double
+    let paused: Bool
+    let lowFrameRate: Bool
+    let tap: () -> Void
+    let drag: () -> Void
+    let endDrag: () -> Void
+
+    var body: some View {
+        MascotView(animator: animator, diameter: diameter, paused: paused, lowFrameRate: lowFrameRate)
+            .overlay {
+                if console.showsBadge {
+                    MascotBadge(model: console).offset(y: MascotBadge.offset(diameter))
+                }
+            }
+            .background(alignment: .bottom) {
+                // Полностью прозрачные пиксели окна macOS пропускают клик в соседнее приложение.
+                Color.black.opacity(1.0 / 255)
+                    .frame(height: Self.clickArea(center: .zero, diameter: diameter).height)
+            }
+            .contentShape(Rectangle())
+            .onTapGesture(perform: tap)
+            .gesture(DragGesture(minimumDistance: 4)
+                .onChanged { _ in drag() }
+                .onEnded { _ in endDrag() })
     }
 }

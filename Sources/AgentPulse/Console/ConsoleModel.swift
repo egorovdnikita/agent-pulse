@@ -2,12 +2,22 @@ import AgentPulseCore
 import AppKit
 import Observation
 
+/// Одни и те же интервалы для движения карточек и времени жизни окна.
+enum ShelfFold {
+    static let duration = 0.30
+    static let fade = 0.18
+
+    static func delay(_ index: Int, count: Int) -> Double {
+        Double(max(0, count - index - 1)) * 0.018
+    }
+}
+
 /// Модель Пульта: модули, директор и что сейчас на экране. Мозг маскота получает от неё только `ToolSignal`.
 @MainActor
 @Observable
 final class ConsoleModel {
     /// Офлайн-промо не читает сохранённые лимиты и личные тексты.
-    @ObservationIgnored private let promoMode: Bool
+    @ObservationIgnored let promoMode: Bool
 
     init(promo: Bool = false) {
         promoMode = promo
@@ -16,13 +26,13 @@ final class ConsoleModel {
         prompterLibrary = promo ? PrompterLibrary() : PrompterLibrary.load()
         translationTerms = promo ? TranslationTerms() : TranslationTerms.load()
         shelf = promo ? ShelfModule() : ShelfModule.load()
+        shelfIndex = ShelfIndex(shelf)
         prompterCheckpoint = promo ? nil : PrompterCheckpoint.load()
         prompterDraft = promo ? "" : PrompterDraft.load().text
         if !promo {
             Task { [weak self] in
                 guard let self else { return }
                 if let last = self.shelf.items.last { self.loadThumbnail(last.url) }
-                self.shelf.items.filter { ShelfFileKind(name: $0.name) == .image }.forEach { self.loadPreview($0.url) }
             }
         }
     }
@@ -33,18 +43,23 @@ final class ConsoleModel {
     private(set) var translate: TranslateModule
     private(set) var translationTerms: TranslationTerms
     var translationLanguages = ["en", "ru", "de"]
-    private(set) var shelf = ShelfModule()
+    private(set) var shelf = ShelfModule() {
+        didSet { shelfIndex = ShelfIndex(shelf) }
+    }
+    private var shelfIndex = ShelfIndex(ShelfModule())
+    private(set) var shelfPage = 0
+    var fanScale = 1.0
     private(set) var director = ConsoleDirector()
     private(set) var now = Date()
     private(set) var expanded = false
+    private(set) var closingShelf = false
+    var presentsShelf: Bool { expanded || closingShelf }
     /// Открытая вкладка.
     var tab = ConsoleModuleID.shelf
     /// Над Пультом несут файл.
     var dropTargeted = false
     /// Миниатюра последнего файла на полке.
     private(set) var shelfThumbnail: NSImage?
-    /// Пульт на левом краю экрана: растёт вправо. Зеркально — влево.
-    var onLeft = true
     var enabled = true
     var limitsEnabled = true
     var prompterEnabled = true
@@ -56,15 +71,9 @@ final class ConsoleModel {
     private(set) var dictationLevels = [Float](repeating: 0, count: DictationLook.bars)
     var fit = ConsoleFit.full(width: ConsoleLayout.maxWidth) { didSet { if fit != oldValue { onLayoutChange?() } } }
     var activeWidth = ConsoleLayout.activeWidth
-    /// Зазор между капсулой на уровне Dock и панелью над ним.
-    var expandedGap = ConsoleLayout.expandedGap
-    /// Панель в окне: ещё стоит, пока форма закрывается.
-    private(set) var panelMounted = false
-    /// Форма раскрыта. Двигается только она, содержимое стоит на месте.
-    private(set) var panelOpen = false
-    /// Содержимое проявляется на такт позже формы: она открывает его, а не пустоту.
+    /// Первый кадр веера собирается у нижнего правого края.
     private(set) var contentShown = false
-    @ObservationIgnored private var closeTask: Task<Void, Never>?
+    @ObservationIgnored private var revealTask: Task<Void, Never>?
     /// Система сдвинула видимую область экрана.
     @ObservationIgnored var placementChanged: () -> Bool = { false }
     /// Превью картинок на полке.
@@ -95,6 +104,9 @@ final class ConsoleModel {
     private var translationReview: (module: TranslateModule, input: String)?
     var canRestoreTranslationReview: Bool { translationReview != nil }
     var shelfEnabled = true
+    var acceptsShelfFiles: Bool { shelfEnabled && shelf.items.count < ShelfModule.capacity }
+    var canOpenShelf: Bool { enabled && shelfEnabled && !shelf.items.isEmpty }
+    var canUndoEmptyShelf: Bool { enabled && shelfEnabled && shelf.items.isEmpty && shelfHistory.canUndo }
     var librarySkin: PalSkin?
     @ObservationIgnored var onShelfPreview: (([URL], Int, Bool) -> Void)?
     var refreshingLimits: Set<LimitService> = []
@@ -194,6 +206,13 @@ final class ConsoleModel {
         modules.first { $0.id == director.leader?.module }
     }
 
+    /// Процент не исчезает, когда последним событием было добавление файла.
+    var weeklyRing: CapsuleRing? {
+        limitsEnabled ? limits.capsule(now: now).rings.first : nil
+    }
+    var badgeWidth: CGFloat { 72 }
+    var showsBadge: Bool { enabled && limitsEnabled }
+
     /// Что в капсуле: лидер.
     var capsule: CapsuleContent? {
         leaderModule?.capsule(now: now)
@@ -237,34 +256,33 @@ final class ConsoleModel {
     }
 
     func dropOnShelf(_ urls: [URL]) {
-        guard shelfEnabled else { return }
+        guard acceptsShelfFiles else { return }
         if activeStack != nil { showStack(nil) }
         addToShelf(urls)
+        turnShelf(to: 0)
     }
 
     func addToShelf(_ urls: [URL]) {
-        guard shelfEnabled else { return }
+        guard acceptsShelfFiles else { return }
         now = Date()
         let previous = shelf.items
-        let previousURLs = Set(previous.map(\.url))
         apply(shelf.add(urls))
-        let added = shelf.items.filter { !previousURLs.contains($0.url) }
-        guard !added.isEmpty else { return }
+        guard shelf.items.count > previous.count else { return }
         shelfHistory.record(previous)
-        let currentURLs = Set(shelf.items.map(\.url))
-        discardShelfPreviews(for: previousURLs.subtracting(currentURLs))
         shelfSelection.keep(only: shelfOrder)
         saveShelf()
         onSound?(.shelf)
-        if let last = added.last { loadThumbnail(last.url) }
-        added.filter { ShelfFileKind(name: $0.name) == .image }.forEach { loadPreview($0.url) }
+        if let last = shelf.items.last { loadThumbnail(last.url) }
         refresh(agentWaiting: false)
     }
 
     private func refreshShelfFiles() {
         guard !promoMode, shelfRefreshTask == nil, now.timeIntervalSince(shelfRefreshedAt) >= 3 else { return }
         shelfRefreshedAt = now
-        let items = shelf.items
+        // Снятие закладок и stat для всей большой библиотеки на каждом тике не нужны.
+        let visible = Set(visibleShelfCards.flatMap { stackMembers($0.url).prefix(3) })
+        let items = shelf.items.filter { visible.contains($0.url) }
+        let snapshot = shelf.items
         shelfRefreshTask = Task { [weak self] in
             let results = await Task.detached(priority: .utility) {
                 items.map { item in
@@ -274,17 +292,18 @@ final class ConsoleModel {
             }.value
             guard let self else { return }
             defer { self.shelfRefreshTask = nil }
-            guard self.shelf.items == items else { return }
+            guard self.shelf.items == snapshot else { return }
             let resolved = results.map { $0.1 }
             if resolved != items {
                 let mapping = Dictionary(uniqueKeysWithValues: results.map { ($0.0.url, $0.1.url) })
-                let selected = Set(self.shelfSelection.urls.compactMap { mapping[$0] })
-                self.shelf.restore(resolved)
+                let selected = Set(self.shelfSelection.urls.map { mapping[$0] ?? $0 })
+                let replacements = Dictionary(uniqueKeysWithValues: zip(items.map(\.url), resolved))
+                self.shelf.restore(snapshot.map { replacements[$0.url] ?? $0 })
                 self.shelfSelection.replace(with: selected)
                 self.shelfSelection.keep(only: self.shelfOrder)
                 self.saveShelf()
             }
-            var states: [URL: ShelfFileState] = [:]
+            var states = self.shelfFileStates
             for (old, item, state) in results {
                 states[item.url] = state
                 if old.url != item.url { self.shelfPreviews[old.url] = nil }
@@ -296,12 +315,25 @@ final class ConsoleModel {
                         self.shelfThumbnail = nil
                     }
                     if state.available {
-                        if ShelfFileKind(name: item.name) == .image { self.loadPreview(item.url) }
                         if item.url == self.shelf.items.last?.url { self.loadThumbnail(item.url) }
                     }
                 }
             }
-            self.shelfFileStates = states
+            if states != self.shelfFileStates { self.shelfFileStates = states }
+            self.updatePreviews()
+        }
+    }
+
+    /// Максимум три слоя на видимую карточку. Скрытые страницы не держат задания Quick Look.
+    private func updatePreviews() {
+        let wanted = Set(visibleShelfCards.filter(\.isImage).flatMap { stackMembers($0.url).prefix(3) })
+        for url in Set(shelfPreviewTasks.keys).subtracting(wanted) {
+            shelfPreviewTasks.removeValue(forKey: url)?.cancel()
+        }
+        for url in Set(shelfPreviews.keys).subtracting(wanted) { shelfPreviews[url] = nil }
+        for url in wanted where shelfPreviews[url] == nil && shelfPreviewTasks[url] == nil
+            && shelfFileStates[url]?.available != false {
+            loadPreview(url)
         }
     }
 
@@ -346,31 +378,54 @@ final class ConsoleModel {
     /// В том порядке, в каком плитки стоят на странице: новые первыми.
     private var openedStack: UUID?
     var activeStack: UUID? {
-        guard let openedStack, shelf.items.contains(where: { $0.stackID == openedStack }) else { return nil }
+        guard let openedStack, shelfIndex.groups[openedStack] != nil else { return nil }
         return openedStack
     }
 
     var shelfCards: [ShelfItem] {
-        if let activeStack { return shelf.displayItems.filter { $0.stackID == activeStack } }
-        var seen = Set<UUID>()
-        return shelf.displayItems.filter { item in
-            guard let id = item.stackID else { return true }
-            return seen.insert(id).inserted
+        if let activeStack { return shelfIndex.groups[activeStack] ?? [] }
+        return shelfIndex.cards
+    }
+    var shelfOrder: [URL] {
+        activeStack == nil ? shelfIndex.order : shelfCards.map(\.url)
+    }
+    var shelfPages: Int { max(1, (shelfCards.count + ShelfFan.pageSize - 1) / ShelfFan.pageSize) }
+    var visibleShelfCards: [ShelfItem] {
+        Array(shelfCards.dropFirst(min(shelfPage, shelfPages - 1) * ShelfFan.pageSize).prefix(ShelfFan.pageSize))
+    }
+
+    func stackMembers(_ url: URL) -> [URL] {
+        if activeStack == nil, let members = shelfIndex.members[url] { return members }
+        return [url]
+    }
+
+    func turnShelf(to page: Int) {
+        let next = min(max(0, page), shelfPages - 1)
+        if next != shelfPage {
+            shelfPage = next
+            shelfHovered = nil
+            shelfRubber = nil
+            shelfFrames = [:]
+            shelfRefreshedAt = .distantPast
+        }
+        updatePreviews()
+        resizeLibrary()
+    }
+
+    private func revealFocus() {
+        if let url = shelfSelection.focused, let index = shelfOrder.firstIndex(of: url) {
+            turnShelf(to: index / ShelfFan.pageSize)
         }
     }
 
-    var shelfOrder: [URL] { shelfCards.map(\.url) }
-
-    func stackMembers(_ url: URL) -> [URL] {
-        guard activeStack == nil, let id = shelf.items.first(where: { $0.url == url })?.stackID else { return [url] }
-        return shelf.displayItems.filter { $0.stackID == id }.map(\.url)
-    }
-
+    private var parentPage = 0
     func showStack(_ id: UUID?) {
+        let previous = activeStack
+        if id != nil { parentPage = shelfPage }
         openedStack = id
+        turnShelf(to: previous != nil && id == nil ? parentPage : 0)
         clearShelfSelection()
         shelfHovered = nil
-        resizeLibrary()
     }
 
     func stackShelf(_ urls: [URL], on target: URL) {
@@ -417,13 +472,14 @@ final class ConsoleModel {
     }
 
     func shelfPinActionTitle(from url: URL) -> String {
-        let targets = shelfTargets(from: url)
+        let targets = Set(shelfTargets(from: url))
         return shelf.items.filter { targets.contains($0.url) }.allSatisfy(\.isPinned) ? "Открепить" : "Закрепить"
     }
 
     func pinShelfFiles(from url: URL) {
         let targets = shelfTargets(from: url)
-        let pin = !shelf.items.filter { targets.contains($0.url) }.allSatisfy(\.isPinned)
+        let selected = Set(targets)
+        let pin = !shelf.items.filter { selected.contains($0.url) }.allSatisfy(\.isPinned)
         let old = shelf.items
         if activeStack != nil { shelf.unstack(targets) }
         shelf.pin(targets, value: pin)
@@ -441,6 +497,7 @@ final class ConsoleModel {
     func moveShelfSelection(by step: Int, extending: Bool) {
         shelfTypeSearch.reset()
         shelfSelection.move(by: step, order: shelfOrder, extending: extending)
+        revealFocus()
     }
 
     @discardableResult
@@ -448,6 +505,7 @@ final class ConsoleModel {
         let order = shelfOrder
         guard let index = shelfTypeSearch.match(input, names: order.map(\.lastPathComponent), now: Date(), from: shelfSelection.focused.flatMap { order.firstIndex(of: $0) }) else { return false }
         shelfSelection.click(order[index], order: order)
+        revealFocus()
         return true
     }
 
@@ -473,6 +531,7 @@ final class ConsoleModel {
 
     /// Системный выбор файлов: несколько сразу. Панель без фокуса, поэтому приложение сначала выходит вперёд.
     func chooseFiles() {
+        guard expanded, canOpenShelf, acceptsShelfFiles else { return }
         let chooser = NSOpenPanel()
         chooser.allowsMultipleSelection = true
         chooser.canChooseDirectories = true
@@ -540,12 +599,12 @@ final class ConsoleModel {
         shelfSelection.keep(only: shelfOrder)
         saveShelf()
         if let last = shelf.items.last { loadThumbnail(last.url) }
-        shelf.items.filter { ShelfFileKind(name: $0.name) == .image }.forEach { loadPreview($0.url) }
         refresh(agentWaiting: false)
     }
 
     private func saveShelf() {
-        resizeLibrary()
+        if shelf.items.isEmpty { setExpanded(false) }
+        turnShelf(to: shelfPage)
         guard !promoMode else { return }
         try? shelf.save()
     }
@@ -906,7 +965,7 @@ final class ConsoleModel {
 
     /// Поверх полного экрана: раскрытый Пульт и диктовка, иначе не видно, идёт ли запись.
     var showsOverFullScreen: Bool {
-        expanded || (dictationEnabled && dictation.priority(now: Date()) != nil)
+        presentsShelf || (dictationEnabled && dictation.priority(now: Date()) != nil)
     }
 
     func hearDictation(level: Float) {
@@ -1120,39 +1179,56 @@ final class ConsoleModel {
     // MARK: - Состояния
 
     func setExpanded(_ on: Bool) {
-        guard on != expanded else { return }
-        if !on { showStack(nil); comparingTranslation = false }
-        if on { tab = .shelf }
-        expanded = on
-        closeTask?.cancel()
+        guard on != expanded, !on || canOpenShelf else { return }
+        revealTask?.cancel()
         if on {
-            panelMounted = true
-            DispatchQueue.main.async { [weak self] in
-                MainActor.assumeIsolated {
-                    guard let self, self.expanded else { return }
-                    self.panelOpen = true
-                    self.contentShown = true
-                }
+            if closingShelf { finishFolding() }
+            tab = .shelf
+            turnShelf(to: 0)
+            expanded = true
+            // Один кадр на монтаж окна в свёрнутом состоянии, затем старт движения.
+            revealTask = Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(45))
+                guard !Task.isCancelled, let self, self.expanded else { return }
+                self.contentShown = true
             }
             onLeaderChange?()
         } else {
-            panelOpen = false
+            // До последнего кадра сохраняем состав, страницу и геометрию открытой стопки.
+            closingShelf = contentShown && canOpenShelf
+            expanded = false
             contentShown = false
-            closeTask = Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(ConsoleLook.closeMilliseconds))
-                guard !Task.isCancelled else { return }
-                self?.panelMounted = false
+            comparingTranslation = false
+            if closingShelf {
+                let duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+                    ? ShelfFold.fade : ShelfFold.duration + ShelfFold.delay(0, count: visibleShelfCards.count)
+                revealTask = Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(duration + 0.05))
+                    guard !Task.isCancelled, let self, self.closingShelf else { return }
+                    self.finishFolding()
+                    self.onLayoutChange?()
+                }
+            } else {
+                finishFolding()
             }
         }
         onLayoutChange?()
+    }
+
+    private func finishFolding() {
+        closingShelf = false
+        showStack(nil)
+        shelfRubber = nil
+        dropTargeted = false
     }
 
     func toggle() { setExpanded(!expanded) }
 
     /// Для отрисовки в файлы: сразу конечное состояние, без анимации.
     func showPanelNow() {
+        guard canOpenShelf else { return }
         setExpanded(true)
-        panelOpen = true
+        revealTask?.cancel()
         contentShown = true
     }
 
@@ -1191,7 +1267,7 @@ final class ConsoleModel {
     private func ringsWidth(_ rings: [CapsuleRing]) -> Double {
         let sides = rings.map { ring in
             let figure = (ring.figure as NSString).size(withAttributes: [.font: ConsoleLook.figureFont]).width
-            return ConsoleLook.mark + ConsoleLook.sideGap + ceil(figure) + (ring.fraction == nil ? 0 : ConsoleLook.sideGap + ConsoleLook.dot)
+            return ConsoleLook.mark + ConsoleLook.sideGap + ceil(figure)
         }
         return sides.reduce(0, +) + Double(max(0, sides.count - 1)) * ConsoleLook.ringGap
     }
@@ -1223,20 +1299,45 @@ final class ConsoleModel {
 
     var capsuleHeight: Double { showsDot ? ConsoleLayout.dotSize : ConsoleLayout.capsuleHeight }
 
-    var libraryHeight: Double {
-        ConsoleLayout.libraryHeight(cards: shelfEnabled ? shelfCards.count : 0)
-    }
+    var fanLayout: ShelfFan.Layout { ShelfFan.layout(for: visibleShelfCards.count) }
+    var libraryWidth: CGFloat { fanLayout.size.width * fanScale }
+    var libraryHeight: CGFloat { fanLayout.size.height * fanScale }
 
     private func resizeLibrary() {
         if expanded, panelSize != placedSize { onLayoutChange?() }
     }
 
     var panelSize: CGSize {
-        guard expanded else { return CGSize(width: capsuleWidth, height: capsuleHeight) }
+        guard presentsShelf else { return CGSize(width: capsuleWidth, height: capsuleHeight) }
         return CGSize(
-            width: ConsoleLayout.expandedWidth + ConsoleLayout.overshoot,
-            height: libraryHeight + expandedGap + capsuleHeight + ConsoleLayout.overshoot
+            width: libraryWidth + ConsoleLayout.overshoot,
+            height: libraryHeight + ConsoleLayout.overshoot
         )
+    }
+}
+
+/// Строится при изменении ссылок, а не на каждый клик и каждую отрисовку.
+private struct ShelfIndex {
+    let cards: [ShelfItem]
+    let order: [URL]
+    let groups: [UUID: [ShelfItem]]
+    let members: [URL: [URL]]
+
+    init(_ shelf: ShelfModule) {
+        var seen = Set<UUID>()
+        let sorted = shelf.displayItems
+        cards = sorted.filter { item in
+            guard let id = item.stackID else { return true }
+            return seen.insert(id).inserted
+        }
+        order = cards.map(\.url)
+        groups = Dictionary(grouping: sorted.filter { $0.stackID != nil }, by: { $0.stackID! })
+        var lookup: [URL: [URL]] = [:]
+        for group in groups.values {
+            let urls = group.map(\.url)
+            for url in urls { lookup[url] = urls }
+        }
+        members = lookup
     }
 }
 

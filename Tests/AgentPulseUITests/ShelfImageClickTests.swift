@@ -20,7 +20,7 @@ import Testing
 
         let model = ConsoleModel(promo: true)
         model.addToShelf(urls)
-        let height = 242.0
+        let height = ShelfFan.height
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 640, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
         window.contentView = NSHostingView(rootView: ShelfTab(model: model).frame(width: 640, height: height))
         window.orderFrontRegardless()
@@ -33,8 +33,8 @@ import Testing
 
         let order = model.shelfOrder
         let frame = model.shelfFrames[order[1]]!
-        // Центр превью: картинка 56 × 38 стоит посередине плитки высотой 76.
-        let point = NSPoint(x: frame.midX, y: height - (frame.minY + 38))
+        // Кликаем в саму картинку, пока на карточке видна кнопка удаления.
+        let point = NSPoint(x: frame.midX, y: height - frame.midY)
         model.shelfHovered = order[1]
         try await Task.sleep(for: .seconds(0.3))
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {

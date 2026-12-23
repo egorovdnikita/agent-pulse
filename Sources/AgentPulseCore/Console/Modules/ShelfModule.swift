@@ -11,6 +11,8 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     public var isDirectory: Bool { directory ?? url.hasDirectoryPath }
     public var isImage: Bool { !isDirectory && ShelfFileKind(name: name) == .image }
     private var screenshot: Bool?
+    // Отсутствует у прежних записей и после ручного изменения состава.
+    fileprivate var capturedAt: Date?
     fileprivate var added: Date?
     public var addedAt: Date { added ?? .distantPast }
     public var isPinned: Bool { pinned == true }
@@ -26,6 +28,9 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
         directory = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory
         added = Date()
         self.screenshot = screenshot
+        if screenshot && isImage {
+            capturedAt = (try? url.resourceValues(forKeys: [.creationDateKey]))?.creationDate
+        }
         bookmark = try? url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
     }
 
@@ -39,6 +44,7 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
         if resolved != url || stale {
             var item = ShelfItem(url: resolved)
             item.stackID = stackID
+            item.capturedAt = capturedAt
             item.added = added
             item.screenshot = screenshot ?? item.screenshot
             item.setPinned(isPinned)
@@ -48,14 +54,15 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// Полка хранит ссылки; при заполнении новые снимки вытесняют старые незакреплённые.
+/// Ограничение касается только новых ссылок. Срока жизни и вытеснения нет.
 public struct ShelfModule: ConsoleModule {
     public let id = ConsoleModuleID.shelf
     public let title = "Библиотека"
     public let accent: UInt32 = 0x5E5CE6
     public private(set) var items: [ShelfItem] = []
 
-    public static let capacity = 20
+    public static let capacity = 500
+    public static let seriesInterval: TimeInterval = 60
 
     public init() {}
 
@@ -68,7 +75,7 @@ public struct ShelfModule: ConsoleModule {
             shelf.restore(items.map { $0.resolvingReference() })
         } else if let urls = try? JSONDecoder().decode([URL].self, from: data) {
             // Совместимость с первой версией полки; внешний диск может быть отключён.
-            _ = shelf.add(urls.filter(\.isFileURL))
+            shelf.restore(urls.filter(\.isFileURL).map(ShelfItem.init(url:)))
         }
         return shelf
     }
@@ -92,20 +99,38 @@ public struct ShelfModule: ConsoleModule {
 
     public mutating func add(_ urls: [URL]) -> [ToolSignal] {
         var seen = Set(items.map { $0.url.resolvingSymlinksInPath() })
-        var changed = false
-        for url in urls where url.isFileURL && seen.insert(url.resolvingSymlinksInPath()).inserted {
-            let screenshot = ShelfFileState.isScreenshot(url)
-            if items.count == Self.capacity {
-                guard screenshot, let oldest = items.indices
-                    .filter({ items[$0].isScreenshot && !items[$0].isPinned })
-                    .min(by: { items[$0].addedAt < items[$1].addedAt }) else { continue }
-                items.remove(at: oldest)
-            }
-            items.append(ShelfItem(url: url, screenshot: screenshot))
-            changed = true
+        let start = items.count
+        for url in urls where url.isFileURL {
+            guard items.count < Self.capacity else { break }
+            guard seen.insert(url.resolvingSymlinksInPath()).inserted else { continue }
+            items.append(ShelfItem(url: url))
         }
-        if changed { normalizeStacks() }
-        return changed ? [.shelfChanged] : []
+        guard items.count > start else { return [] }
+        groupNewCaptures(startingAt: start)
+        return [.shelfChanged]
+    }
+
+    /// Сравниваем соседние моменты съёмки, в том числе на границе двух пакетов Finder.
+    /// Ручные стопки и старые записи без времени съёмки не перестраиваем.
+    private mutating func groupNewCaptures(startingAt start: Int) {
+        guard items[start...].contains(where: { $0.capturedAt != nil }) else { return }
+        let sorted = items.indices.filter { items[$0].capturedAt != nil && !items[$0].isPinned }
+            .sorted { items[$0].capturedAt! < items[$1].capturedAt! }
+        var run: [Int] = []
+        func finish(_ run: [Int], in items: inout [ShelfItem]) {
+            guard run.count > 1, run.contains(where: { $0 >= start }) else { return }
+            let id = run.compactMap { items[$0].stackID }.first ?? UUID()
+            for index in run { items[index].stackID = id }
+        }
+        for index in sorted {
+            if let previous = run.last,
+               items[index].capturedAt!.timeIntervalSince(items[previous].capturedAt!) > Self.seriesInterval {
+                finish(run, in: &items)
+                run.removeAll(keepingCapacity: true)
+            }
+            run.append(index)
+        }
+        finish(run, in: &items)
     }
 
     public mutating func remove(_ url: URL) {
@@ -131,6 +156,7 @@ public struct ShelfModule: ConsoleModule {
         let added = items[index].added
         let stack = items[index].stackID
         items[index] = ShelfItem(url: new)
+        items[index].capturedAt = nil
         if items[index].isImage { items[index].stackID = stack }
         items[index].setPinned(pinned)
         items[index].added = added
@@ -147,7 +173,7 @@ public struct ShelfModule: ConsoleModule {
             let key = item.url.resolvingSymlinksInPath()
             if let index = indices[key] {
                 if item.isPinned { restored[index].setPinned(true) }
-            } else if restored.count < Self.capacity {
+            } else {
                 indices[key] = restored.count
                 restored.append(item)
             }
@@ -184,6 +210,11 @@ public struct ShelfModule: ConsoleModule {
     public mutating func stack(_ urls: [URL], on target: URL) {
         guard canStack(urls, on: target) else { return }
         let id = items.first { $0.url == target }?.stackID ?? UUID()
+        let involved = Set(urls + [target])
+        let groups = Set(items.filter { involved.contains($0.url) }.compactMap(\.stackID))
+        for i in items.indices where involved.contains(items[i].url) || items[i].stackID.map(groups.contains) == true {
+            items[i].capturedAt = nil
+        }
         move(urls, before: target)
         for i in items.indices where items[i].url == target || urls.contains(items[i].url) {
             items[i].stackID = id
@@ -192,7 +223,11 @@ public struct ShelfModule: ConsoleModule {
     }
 
     public mutating func unstack(_ urls: [URL]) {
-        for i in items.indices where urls.contains(items[i].url) { items[i].stackID = nil }
+        let groups = Set(items.filter { urls.contains($0.url) }.compactMap(\.stackID))
+        for i in items.indices where items[i].stackID.map(groups.contains) == true {
+            items[i].capturedAt = nil
+            if urls.contains(items[i].url) { items[i].stackID = nil }
+        }
         normalizeStacks()
     }
 

@@ -5,17 +5,17 @@ import Testing
 @testable import AgentPulse
 
 @Suite @MainActor struct ShelfPreviewIntegrationTests {
-    @Test func screenshotRotationUpdatesSelectionAndUndo() throws {
+    @Test func seriesExportsTenOrEightIndependentFiles() throws {
         _ = NSApplication.shared
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let urls = try (0...ShelfModule.capacity).map { index in
+        let urls = try (0..<10).map { index in
             // Порядок имён обратный порядку создания.
-            let url = root.appending(path: "capture-\(ShelfModule.capacity - index).png")
+            let url = root.appending(path: "capture-\(10 - index).png")
             try Data().write(to: url)
             try FileManager.default.setAttributes(
-                [.creationDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index))],
+                [.creationDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 45))],
                 ofItemAtPath: url.path
             )
             var marker: UInt8 = 1
@@ -26,17 +26,31 @@ import Testing
         #expect(ordered == urls)
         let model = ConsoleModel(promo: true)
         model.addToShelf(Array(ordered.dropLast()))
-        model.clickShelf(urls[0], flags: [])
-        let previous = model.shelfOrder
-
-        model.addToShelf([urls[ShelfModule.capacity]])
-        #expect(model.shelfOrder == Array(urls.dropFirst().reversed()))
-        #expect(model.shelfSelection.isEmpty)
-
+        model.addToShelf([ordered[9]])
+        let newest = ordered[9]
+        let all = Array(ordered.reversed())
+        try #require(model.shelfOrder == [newest])
+        #expect(model.shelfTargets(from: newest) == all)
+        model.openShelfFiles(from: newest)
+        #expect(model.shelfOrder == all)
+        model.selectAllShelf()
+        for i in [1, 3] { model.clickShelf(ordered[i], flags: .command) }
+        let eight = all.filter { $0 != ordered[1] && $0 != ordered[3] }
+        let targets = model.shelfTargets(from: newest)
+        #expect(targets == eight)
+        let drag = ShelfDragView(frame: .zero).draggingItems(at: .zero, files: targets)
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        try #require(board.writeObjects(drag.compactMap { $0.item as? NSURL }))
+        let received = board.readObjects(forClasses: [NSURL.self]) as? [URL]
+        #expect(received == eight)
+        model.unstackShelf([ordered[1], ordered[3]])
+        #expect(model.stackMembers(newest) == eight)
         model.undoShelf()
-        #expect(model.shelfOrder == previous)
+        #expect(model.stackMembers(newest) == all)
         model.redoShelf()
-        #expect(model.shelfOrder == Array(urls.dropFirst().reversed()))
+        #expect(model.stackMembers(newest) == eight)
+        #expect(all.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
     }
 
     @Test func previewContainsAllAvailableFilesStartingAtSelection() throws {

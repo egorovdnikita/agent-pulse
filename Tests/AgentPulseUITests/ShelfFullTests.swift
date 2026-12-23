@@ -13,7 +13,7 @@ import Testing
             NSColor.systemBlue.setFill(); rect.fill(); return true
         }
         let png = NSBitmapImageRep(data: image.tiffRepresentation!)!.representation(using: .png, properties: [:])!
-        let urls = (1...18).map { folder.appending(path: "shot-\($0).png") }
+        let urls = (1...(ShelfModule.capacity - 2)).map { folder.appending(path: "shot-\($0).png") }
         for url in urls { try png.write(to: url) }
         let model = ConsoleModel(promo: true)
         let note = folder.appending(path: "example.txt")
@@ -28,10 +28,10 @@ import Testing
             panel.expandedChanged(overFullScreen: false)
             panel.orderOut(nil)
         }
-        for _ in 0..<60 where model.shelfPreviews.count < urls.count {
+        for _ in 0..<60 where model.shelfPreviews.count < 9 {
             try await Task.sleep(for: .milliseconds(100))
         }
-        #expect(model.shelfPreviews.count == urls.count)
+        #expect(model.shelfPreviews.count == 9)
         try await Task.sleep(for: .milliseconds(200))
         func descendants(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(descendants) }
         let host = panel.contentView!
@@ -50,30 +50,63 @@ import Testing
         #expect(model.shelfCards.first?.isDirectory == true)
         #expect(model.shelfOrder.first?.path == folder.path)
         try await Task.sleep(for: .milliseconds(150))
-        // Проверяем реальный порядок на экране, независимо от порядка NSView.
-        let cards = descendants(host).compactMap { $0 as? ShelfDragView }.sorted {
-            let a = $0.convert($0.bounds, to: nil), b = $1.convert($1.bounds, to: nil)
-            return a.midY == b.midY ? a.minX < b.minX : a.midY > b.midY
-        }
-        try #require(cards.count == ShelfModule.capacity)
-        for (index, card) in cards.enumerated() {
-            let expected = model.shelfOrder[index]
-            let rect = card.convert(card.bounds, to: nil)
-            for p in [NSPoint(x: rect.midX, y: rect.midY), NSPoint(x: rect.midX, y: rect.minY + 12),
-                      NSPoint(x: rect.minX + 3, y: rect.midY)] {
-                let hit = host.hitTest(host.superview!.convert(p, from: nil))
-                #expect(hit === card)
-                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                    panel.sendEvent(NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
-                        windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
-                }
-                #expect(model.shelfSelection.urls == [expected])
+        try #require(model.shelfPages == 50)
+        var cards: [ShelfDragView] = []
+        for page in Array(0..<model.shelfPages) + [0] {
+            model.turnShelf(to: page)
+            let expectedURLs = model.visibleShelfCards.map(\.url)
+            for _ in 0..<50 {
+                try await Task.sleep(for: .milliseconds(20))
+                let views = descendants(host).compactMap { $0 as? ShelfDragView }
+                cards = expectedURLs.compactMap { url in views.first { $0.url == url } }
+                if cards.count == ShelfFan.pageSize && views.count == cards.count { break }
             }
-            let drag = card.draggingItems(at: .zero, files: card.payload?() ?? [])
-            #expect(drag.map { ($0.item as? NSURL)?.path } == [expected.path])
+            try #require(cards.count == ShelfFan.pageSize)
+            #expect(model.shelfPreviews.count <= ShelfFan.pageSize)
+            // Геометрия от нижней границы. Сверху у NSPanel есть запас для пружины.
+            let fanTop = model.libraryHeight
+            for (index, card) in cards.enumerated() {
+                let expected = model.shelfOrder[page * ShelfFan.pageSize + index]
+                let rect = card.convert(card.bounds, to: nil)
+                let center = model.fanLayout.centers[index]
+                #expect(abs(rect.midX - ConsoleLayout.overshoot - center.x * model.fanScale) <= 1)
+                #expect(abs(rect.midY - (fanTop - center.y * model.fanScale)) <= 1)
+                #expect(panel.frame.minY + rect.minY >= NSScreen.main!.visibleFrame.minY + ShelfFan.clearance - 1)
+                for p in [NSPoint(x: rect.midX, y: rect.midY), NSPoint(x: rect.midX, y: rect.minY + 12),
+                          NSPoint(x: rect.minX + 3, y: rect.midY)] {
+                    let hit = host.hitTest(host.superview!.convert(p, from: nil))
+                    #expect(hit === card)
+                    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                        panel.sendEvent(NSEvent.mouseEvent(with: type, location: p, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                            windowNumber: panel.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!)
+                    }
+                    #expect(model.shelfSelection.urls == [expected])
+                }
+                let drag = card.draggingItems(at: .zero, files: card.payload?() ?? [])
+                #expect(drag.map { ($0.item as? NSURL)?.path } == [expected.path])
+            }
         }
+        // Внешний drop на заполненную библиотеку не обещает копирование.
+        #expect(cards[0].draggingEntered(drop).isEmpty)
+        #expect(!cards[0].performDragOperation(drop))
+        let last = model.shelfOrder.last!
+        model.clickShelf(last, flags: .command)
+        #expect(cards[9].payload?() == [model.shelfOrder[9], last])
         model.selectAllShelf()
-        #expect(cards[3].draggingItems(at: .zero, files: cards[3].payload?() ?? []).count == ShelfModule.capacity)
+        // Проводим нажатие через окно и проверяем порог drag до передачи управления macOS.
+        let source = cards[3]
+        let sourceRect = source.convert(source.bounds, to: nil)
+        func event(_ type: NSEvent.EventType, dx: CGFloat) -> NSEvent {
+            NSEvent.mouseEvent(with: type, location: NSPoint(x: sourceRect.midX + dx, y: sourceRect.midY),
+                modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: panel.windowNumber,
+                context: nil, eventNumber: 0, clickCount: 1, pressure: 1)!
+        }
+        panel.sendEvent(event(.leftMouseDown, dx: 0))
+        #expect(source.prepareDrag(with: event(.leftMouseDragged, dx: 2)).isEmpty)
+        let items = source.prepareDrag(with: event(.leftMouseDragged, dx: 8))
+        #expect(items.compactMap { ($0.item as? NSURL)?.path } == model.shelfOrder.map(\.path))
+        panel.sendEvent(event(.leftMouseUp, dx: 8))
+        #expect(model.shelfSelection.count == ShelfModule.capacity)
         model.clearShelfSelection()
         let front = model.shelfOrder[2], back = model.shelfOrder[3]
         #expect(cards[3].receive([front], x: cards[3].bounds.midX))
@@ -90,7 +123,7 @@ import Testing
             }
         }
         #expect(model.shelfOrder == [front, back])
-        #expect(model.libraryHeight == 242)
+        #expect(model.libraryHeight == ShelfFan.layout(for: 2).size.height * CGFloat(model.fanScale))
         try await Task.sleep(for: .milliseconds(150))
         let inside = descendants(host).compactMap { $0 as? ShelfDragView }
         #expect(inside.count == 2)
@@ -100,7 +133,7 @@ import Testing
 
 
 /// Внешний drag с отдельной доской. Системный буфер обмена не затрагивается.
-@MainActor private final class FinderDrop: NSObject, NSDraggingInfo {
+@MainActor final class FinderDrop: NSObject, NSDraggingInfo {
     let draggingPasteboard = NSPasteboard.withUniqueName()
     var draggingDestinationWindow: NSWindow?
     var draggingSourceOperationMask: NSDragOperation { .copy }

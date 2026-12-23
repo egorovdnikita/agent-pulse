@@ -14,7 +14,7 @@ private extension ConsoleModuleID {
     }
 }
 
-/// Сторона капсулы: значок, число, точка зоны. Шесть пунктов цвета: число и так говорит, что происходит.
+/// Значок и недельный процент без отдельной точки статуса.
 private struct LimitSide: View {
     @Environment(\.promoGaugeReveal) private var reveal
     let ring: CapsuleRing
@@ -35,16 +35,57 @@ private struct LimitSide: View {
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .fixedSize()
-            if ring.fraction != nil {
-                Circle().fill(ConsoleStyle.color(ring.zone)).frame(width: ConsoleLook.dot, height: ConsoleLook.dot)
-                    .opacity(min(1, p * 3))
-            }
         }
         .opacity(ring.stale ? 0.45 : 1)
     }
 }
 
-/// Живая волна диктовки: без текста, модель не даёт частичного результата. Пока идёт распознавание — застывшая и тише.
+/// Стекло компонуется с маскотом внутри одного окна, включая движение и смену облика.
+struct MascotBadge: View {
+    let model: ConsoleModel
+
+    static let height: CGFloat = 28
+    static let logoSize: CGFloat = 15
+    static let inset = (height - logoSize) / 2
+
+    // Сохраняем верхний край на 6 pt выше нижней точки тела. Высота растёт вниз.
+    static func offset(_ diameter: CGFloat) -> CGFloat { diameter / 2 - 6 + height / 2 }
+
+    func contains(_ point: CGPoint, center: CGPoint, diameter: CGFloat) -> Bool {
+        abs(point.x - center.x) <= model.badgeWidth / 2 &&
+        abs(point.y - center.y + Self.offset(diameter)) <= Self.height / 2 && model.showsBadge
+    }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let ring = model.weeklyRing {
+                ServiceMark(service: .codex, size: Self.logoSize)
+                Text(ring.figure).font(ConsoleStyle.font(14, .semibold)).monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.94).frame(maxWidth: .infinity)
+                    .opacity(ring.stale ? 0.7 : 1)
+            }
+        }
+        .foregroundStyle(.white)
+        .shadow(color: .black.opacity(0.38), radius: 1, y: 1)
+        .padding(.horizontal, Self.inset)
+        .frame(width: model.badgeWidth, height: Self.height)
+        .background {
+            if #available(macOS 26, *) {
+                Capsule().fill(.black.opacity(0.18))
+                    .glassEffect(.clear.tint(.black.opacity(0.24)), in: Capsule())
+            } else {
+                Capsule().fill(.ultraThinMaterial).environment(\.colorScheme, .dark)
+            }
+        }
+        .overlay(Capsule().strokeBorder(.white.opacity(0.36), lineWidth: 0.8))
+        .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
+        .contentShape(Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(model.weeklyRing.map { "Codex за неделю, " + $0.figure } ?? "Codex")
+        .promoTarget("capsule")
+    }
+}
+
 private struct DictationWave: View {
     let levels: [Float]
     let listening: Bool
@@ -143,90 +184,13 @@ private struct CapsuleBody: View {
     }
 }
 
-private struct LibraryHeader: View {
-    let model: ConsoleModel
-
-    var body: some View {
-        HStack(spacing: BoxTokens.Spacing.v8) {
-            if model.activeStack != nil {
-                Button("‹ Библиотека") { model.showStack(nil) }
-                    .buttonStyle(.plain).foregroundStyle(ConsoleStyle.accent)
-                    .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium))
-            }
-            Text(model.activeStack == nil ? "Библиотека" : "Стопка")
-                .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .semibold))
-                .foregroundStyle(ConsoleStyle.text)
-            Text(model.activeStack == nil ? "\(model.shelf.items.count) / \(ShelfModule.capacity)" : "\(model.shelfOrder.count)")
-                .font(ConsoleStyle.noteFont)
-                .foregroundStyle(ConsoleStyle.caption)
-            Spacer(minLength: 0)
-            Button {
-                model.setExpanded(false)
-                model.onOpenSettings?(nil)
-            } label: {
-                ConsoleAsset(name: "settings", width: 20, height: 20, tint: ConsoleStyle.caption)
-                    .frame(width: ConsoleLook.tabs, height: ConsoleLook.tabs, alignment: .trailing)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(ConsolePressStyle())
-            // У значка своё поле 2 pt: иначе он не встаёт по правому краю карточек.
-            .accessibilityLabel("Настройки")
-        }
-    }
-}
-
 private struct ExpandedBody: View {
     let model: ConsoleModel
 
     var body: some View {
-        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        VStack(alignment: .leading, spacing: 0) {
-            LibraryHeader(model: model)
-                .padding(.horizontal, ConsoleStyle.inset + 8)
-                .padding(.top, BoxTokens.Spacing.v8)
-            Group {
-                if model.shelfEnabled {
-                    ShelfTab(model: model)
-                } else {
-                    Text("Библиотека выключена в настройках Пульта")
-                        .foregroundStyle(ConsoleStyle.caption)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-            }
-            .padding(.horizontal, ConsoleStyle.inset)
-            .transaction { $0.animation = nil }
-            .frame(height: model.libraryHeight - 50, alignment: .topLeading)
-            .padding(.top, BoxTokens.Spacing.v4)
-            .clipped()
-        }
-        .opacity(model.contentShown ? 1 : 0)
-        .animation(ConsoleStyle.contentMotion(appearing: model.contentShown, reduced: reduce), value: model.contentShown)
-        .frame(width: ConsoleLayout.expandedWidth, height: model.libraryHeight, alignment: .topLeading)
-    }
-
-}
-
-/// Чёрная форма панели. Как в шторке референса: содержимое стоит на месте, а форма вырастает из капсулы
-/// и обрезает его по себе. Ничего не масштабируется, поэтому текст не плывёт и не сжимается.
-private struct PanelSurface<Content: View>: View {
-    let model: ConsoleModel
-    @ViewBuilder let content: Content
-
-    var body: some View {
-        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let open = model.panelOpen
-        let alignment: Alignment = model.onLeft ? .bottomLeading : .bottomTrailing
-        let width = open ? ConsoleLayout.expandedWidth : model.capsuleWidth
-        let height = open ? model.libraryHeight : model.capsuleHeight
-        let radius = open ? ConsoleStyle.surfaceRadius : model.capsuleHeight / 2
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-        ZStack(alignment: alignment) {
-            shape.fill(ConsoleStyle.surface).frame(width: width, height: height)
-            content.mask(alignment: alignment) { shape.frame(width: width, height: height) }
-        }
-        .frame(width: ConsoleLayout.expandedWidth, height: model.libraryHeight, alignment: alignment)
-        .offset(y: open ? 0 : model.expandedGap + model.capsuleHeight)
-        .animation(model.director.quietChange ? nil : ConsoleStyle.panelMotion(opening: open, reduced: reduce), value: open)
+        ShelfTab(model: model)
+            .frame(width: model.libraryWidth, height: model.libraryHeight)
+            .allowsHitTesting(model.expanded && model.contentShown)
     }
 }
 
@@ -234,7 +198,7 @@ private struct PanelSurface<Content: View>: View {
 struct CapsulePreview: View {
     let model: ConsoleModel
 
-    var body: some View { CapsuleBody(model: model) }
+    var body: some View { MascotBadge(model: model) }
 }
 
 struct PrompterPreview: View {
@@ -246,19 +210,22 @@ struct PrompterPreview: View {
 struct PanelPreview: View {
     let model: ConsoleModel
 
-    var body: some View { PanelSurface(model: model) { ExpandedBody(model: model) } }
+    var body: some View { ExpandedBody(model: model) }
 }
 
 struct ConsoleRootView: View {
     let model: ConsoleModel
 
     var body: some View {
-        let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        VStack(alignment: model.onLeft ? .leading : .trailing, spacing: model.expandedGap) {
-            if model.panelMounted { PanelSurface(model: model) { ExpandedBody(model: model) } }
-            CapsuleBody(model: model)
+        ZStack(alignment: .bottomTrailing) {
+            if model.presentsShelf {
+                // В том числе прозрачный запас окна за дугой, если клик попал в Пульт.
+                Color.clear.contentShape(Rectangle()).onTapGesture { model.setExpanded(false) }
+                ExpandedBody(model: model)
+            } else if model.showsOverFullScreen {
+                CapsuleBody(model: model)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: model.onLeft ? .bottomLeading : .bottomTrailing)
-        .animation(model.director.quietChange ? nil : ConsoleStyle.motion(opening: true, reduced: reduce), value: model.capsuleWidth)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
     }
 }

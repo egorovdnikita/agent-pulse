@@ -19,13 +19,14 @@ final class ShelfDragView: NSView, NSDraggingSource {
     var indicate: ((Destination?) -> Void)?
 
     func destination(for files: [URL], x: CGFloat) -> Destination? {
-        guard let model, let url, !files.isEmpty, !files.contains(url),
+        let moving = Set(files)
+        guard let model, let url, !moving.isEmpty, !moving.contains(url),
               let target = model.shelf.items.first(where: { $0.url == url }),
-              model.shelf.items.filter({ files.contains($0.url) && $0.isPinned == target.isPinned }).count == files.count
+              model.shelf.items.filter({ moving.contains($0.url) && $0.isPinned == target.isPinned }).count == files.count
         else { return nil }
         if model.activeStack == nil, abs(x - bounds.midX) < bounds.width * 0.25,
            model.shelf.canStack(files, on: url) { return .stack }
-        return x < bounds.midX ? .before : .after
+        return x > bounds.midX ? .before : .after
     }
 
     @discardableResult
@@ -46,12 +47,12 @@ final class ShelfDragView: NSView, NSDraggingSource {
 
     override func draggingEntered(_ sender: any NSDraggingInfo) -> NSDragOperation {
         if sender.draggingSource is ShelfDragView { return draggingUpdated(sender) }
-        guard !DroppedFiles.urls(sender).isEmpty else { return [] }
+        guard model?.acceptsShelfFiles == true, !DroppedFiles.urls(sender).isEmpty else { return [] }
         onTarget?(true)
         return .copy
     }
     override func draggingUpdated(_ sender: any NSDraggingInfo) -> NSDragOperation {
-        guard let source = sender.draggingSource as? ShelfDragView else { return .copy }
+        guard let source = sender.draggingSource as? ShelfDragView else { return model?.acceptsShelfFiles == true ? .copy : [] }
         let action = destination(for: source.carried, x: convert(sender.draggingLocation, from: nil).x)
         indicate?(action)
         return action == nil ? [] : .move
@@ -65,51 +66,64 @@ final class ShelfDragView: NSView, NSDraggingSource {
             return receive(source.carried, x: convert(sender.draggingLocation, from: nil).x)
         }
         let files = DroppedFiles.urls(sender)
-        guard !files.isEmpty else { return false }
+        guard model?.acceptsShelfFiles == true, !files.isEmpty else { return false }
         onFiles?(files)
         return true
     }
     // Состав фиксируется на весь сеанс, даже если появился новый скриншот.
     private var carried: [URL] = []
     private var pressedAt: NSPoint?
+    private var pressedURL: URL?
 
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func mouseDown(with event: NSEvent) {
-        pressedAt = convert(event.locationInWindow, from: nil)
+        pressedURL = url
+        pressedAt = event.locationInWindow
+        carried = payload?() ?? []
     }
 
     override func mouseDragged(with event: NSEvent) {
-        guard let start = pressedAt else { return }
-        let point = convert(event.locationInWindow, from: nil)
-        guard hypot(point.x - start.x, point.y - start.y) > 3 else { return }
-        pressedAt = nil
-        carried = payload?() ?? []
-        let items = draggingItems(at: point, files: carried)
+        let items = prepareDrag(with: event)
         guard !items.isEmpty else { return }
         beginDraggingSession(with: items, event: event, source: self).draggingFormation = .pile
     }
 
+    /// Смещение считаем в окне. Новая миниатюра может сдвинуть карточку под мышью.
+    func prepareDrag(with event: NSEvent) -> [NSDraggingItem] {
+        guard let start = pressedAt, pressedURL == url else { return [] }
+        let point = event.locationInWindow
+        guard hypot(point.x - start.x, point.y - start.y) > 3 else { return [] }
+        pressedAt = nil
+        return draggingItems(at: convert(point, from: nil), files: carried)
+    }
+
     func draggingItems(at point: NSPoint, files: [URL]) -> [NSDraggingItem] {
         let side = 48.0
+        let generic = NSWorkspace.shared.icon(for: .data)
         return files.enumerated().map { index, file in
             let item = NSDraggingItem(pasteboardWriter: file as NSURL)
             // Стопка: несколько файлов видно сразу, но за курсором она не разъезжается.
             let shift = Double(min(index, 4)) * 4
             item.setDraggingFrame(
                 NSRect(x: point.x - side / 2 + shift, y: point.y - side / 2 - shift, width: side, height: side),
-                contents: NSWorkspace.shared.icon(forFile: file.path)
+                contents: model?.shelfPreviews[file] ?? (file.hasDirectoryPath ? NSWorkspace.shared.icon(for: .folder) : generic)
             )
             return item
         }
     }
 
     override func mouseUp(with event: NSEvent) {
-        if pressedAt != nil {
+        if pressedAt != nil, pressedURL == url {
             onClick?(event.modifierFlags)
             if event.clickCount == 2 { onOpen?() }
         }
         pressedAt = nil
+        carried = []
+    }
+
+    func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        carried = []
     }
 
     func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
@@ -231,8 +245,7 @@ private extension ShelfFileKind {
 private struct ShelfTile: View {
     let model: ConsoleModel
     let item: ShelfItem
-    static let size = (ConsoleLayout.expandedWidth - 2 * ConsoleStyle.inset + ShelfTab.fileGap)
-        / Double(ConsoleLayout.shelfColumns) - ShelfTab.fileGap
+    private var scale: CGFloat { model.fanScale }
     private let indication = State<ShelfDragView.Destination?>(initialValue: nil)
     private var destination: ShelfDragView.Destination? { indication.wrappedValue }
     private var members: [URL] { model.stackMembers(item.url) }
@@ -245,22 +258,23 @@ private struct ShelfTile: View {
     }
 
     private var tile: some View {
-        VStack(spacing: BoxTokens.Spacing.v4) {
-            preview
-                .overlay {
-                    if model.shelfSelection.contains(item.url) {
-                        RoundedRectangle(cornerRadius: BoxTokens.Radius.v12, style: .continuous).strokeBorder(ConsoleStyle.accent, lineWidth: 2)
-                    }
+        preview
+            .frame(width: ShelfFan.tile.width, height: ShelfFan.tile.height)
+            .shadow(color: .black.opacity(0.26), radius: 7, y: 4)
+            .overlay {
+                if model.shelfSelection.contains(item.url) {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder(.white, lineWidth: 5)
+                        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(nsColor: .systemBlue), lineWidth: 3))
+                        .overlay(alignment: members.count > 1 ? .bottomTrailing : .topTrailing) {
+                            Image(systemName: "checkmark").font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(.white).frame(width: 25, height: 25)
+                                .background(Color(nsColor: .systemBlue), in: Circle())
+                                .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                        }
                 }
-            Text(title)
-                .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium))
-                .foregroundStyle(ConsoleStyle.text)
-                .multilineTextAlignment(.center)
-                .lineLimit(1)
-                .truncationMode(.middle)
-                .frame(width: Self.size, height: 20, alignment: .top)
-        }
-        .frame(width: Self.size)
+            }
+            .scaleEffect(scale)
+            .frame(width: ShelfFan.tile.width * scale, height: ShelfFan.tile.height * scale)
         // Содержимое картинки может выходить за обрезку и забрать клик у соседа.
         // На всю карточку, включая подпись, ровно один приёмник событий.
         .allowsHitTesting(false)
@@ -274,7 +288,7 @@ private struct ShelfTile: View {
                 indicate: { if destination != $0 { indication.wrappedValue = $0 } }
             )
         }
-        .overlay(alignment: destination == .after ? .trailing : .leading) {
+        .overlay(alignment: destination == .after ? .leading : .trailing) {
             if destination == .stack {
                 RoundedRectangle(cornerRadius: 12).strokeBorder(ConsoleStyle.accent, lineWidth: 2)
                     .overlay(Text("В стопку").font(ConsoleStyle.noteFont).padding(4).background(.black, in: Capsule()).foregroundStyle(.white))
@@ -283,10 +297,10 @@ private struct ShelfTile: View {
                 Capsule().fill(ConsoleStyle.accent).frame(width: 3).allowsHitTesting(false)
             }
         }
-        .overlay(alignment: .topTrailing) {
+        .overlay(alignment: .topLeading) {
             if model.shelfHovered == item.url || capture?.hoverShelfFiles == true {
                 Button { model.removeFromShelf(members) } label: {
-                    ConsoleStyle.symbol("close-circle", 18)
+                    ConsoleStyle.symbol("close-circle", 18).background(.black.opacity(0.6), in: Circle())
                 }
                 .buttonStyle(ConsolePressStyle())
                 .padding(BoxTokens.Spacing.v4)
@@ -308,6 +322,12 @@ private struct ShelfTile: View {
             }
         }
         .contextMenu {
+            if model.activeStack == nil, model.shelfTargets(from: item.url).count > 1 {
+                let targets = model.shelfTargets(from: item.url).filter { $0 != item.url }
+                if model.shelf.canStack(targets, on: item.url), !targets.allSatisfy(members.contains) {
+                    Button("Собрать в стопку") { model.stackShelf(targets, on: item.url) }
+                }
+            }
             Button("Быстрый просмотр") { model.previewShelfFiles(from: item.url) }
             Button(members.count > 1 ? "Открыть стопку" : "Открыть") { model.openShelfFiles(from: item.url) }
             Button("Показать в Finder") { model.revealShelfFiles(from: item.url) }
@@ -324,6 +344,9 @@ private struct ShelfTile: View {
             }
             Divider()
             Button("Убрать из Библиотеки") { model.removeFromShelf(model.shelfTargets(from: item.url)) }
+            Divider()
+            Button("Добавить файлы или папки…") { model.chooseFiles() }.disabled(!model.acceptsShelfFiles)
+            Menu("Библиотека") { ShelfCommands(model: model) }
         }
         .opacity(model.shelfFileStates[item.url]?.available == false ? 0.45 : 1)
         .help(model.shelfFileStates[item.url]?.available == false ? "Файл недоступен. Подключи диск или выбери «Найти файл» в контекстном меню" : item.url.path)
@@ -332,177 +355,196 @@ private struct ShelfTile: View {
         .accessibilityLabel(title + (item.isPinned ? ", закреплён" : "") + (model.shelfFileStates[item.url]?.available == false ? ", файл недоступен" : ""))
     }
 
-    private var preview: some View {
-        let kind = ShelfFileKind(name: item.name)
-        return ZStack {
-            if members.count > 1 {
-                let layers = Array(members.prefix(3))
+    @ViewBuilder private var preview: some View {
+        if members.count > 1 {
+            let layers = Array(members.prefix(3))
+            ZStack {
                 ForEach(layers.indices.reversed(), id: \.self) { i in
-                    ZStack {
-                        Color(white: 0.18)
-                        if let image = model.shelfPreviews[layers[i]] {
-                            Image(nsImage: image).resizable().scaledToFit()
-                        }
-                    }
-                    .frame(width: 60, height: 54)
-                    .clipShape(RoundedRectangle(cornerRadius: 4))
-                    .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.8), lineWidth: 1.5))
-                    .shadow(color: .black.opacity(0.45), radius: 2, y: 1)
-                    .rotationEffect(.degrees(Double(i) * 6 - 4))
-                    .offset(x: CGFloat(i) * 7 - 7, y: 7 - CGFloat(i) * 7)
-                    .zIndex(Double(3 - i))
+                    thumbnail(layers[i], stacked: true)
+                        .rotationEffect(.degrees(Double(i) * 6 - 4))
+                        .offset(x: CGFloat(i) * 5 - 5, y: 9 - CGFloat(i) * 8)
+                        .zIndex(Double(3 - i))
                 }
-            } else if item.isDirectory {
-                Image(nsImage: NSWorkspace.shared.icon(for: .folder))
-                    .resizable().scaledToFit().frame(width: 76, height: 76)
-            } else if kind == .image, let image = model.shelfPreviews[item.url] {
-                Image(nsImage: image)
-                    .resizable().scaledToFit()
-                    .background(Color.white.opacity(0.08))
-                    .clipShape(RoundedRectangle(cornerRadius: 3))
-                    .overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(.white.opacity(0.35)))
-                    .padding(5)
+            }
+            .frame(width: 120, height: 104)
+            .overlay(alignment: .topTrailing) {
+                Text("\(members.count)")
+                    .font(ConsoleStyle.font(16, .bold)).monospacedDigit()
+                    .foregroundStyle(.white).padding(.horizontal, 8)
+                    .frame(minWidth: 28, minHeight: 28)
+                    .background(Color(nsColor: .systemBlue), in: Capsule())
+                    .overlay(Capsule().strokeBorder(.white, lineWidth: 2))
+                    .shadow(color: .black.opacity(0.22), radius: 3, y: 1)
+            }
+        } else if item.isDirectory {
+            Image(nsImage: NSWorkspace.shared.icon(for: .folder))
+                .resizable().scaledToFit().frame(width: 126, height: 126)
+                .overlay(alignment: .bottomLeading) {
+                    filename.foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.65), radius: 2, y: 1)
+                        .padding(.horizontal, 13).padding(.bottom, 23)
+                }
+        } else if item.isImage {
+            thumbnail(item.url, stacked: false)
+        } else {
+            PageGlyph().fill(Color(white: 0.985))
+                .frame(width: 84, height: 102)
+                .overlay(alignment: .topLeading) {
+                    Text(ShelfFileKind.badge(name: item.name) ?? "ФАЙЛ")
+                        .font(ConsoleStyle.font(11, .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 6).frame(height: 19)
+                        .background(ShelfFileKind(name: item.name).color, in: RoundedRectangle(cornerRadius: 4))
+                        .offset(x: -4, y: 15)
+                }
+                .overlay(alignment: .bottomLeading) {
+                    filename.foregroundStyle(.black).padding(.horizontal, 7).padding(.bottom, 12)
+                }
+        }
+    }
+
+    private var filename: some View {
+        Text(item.name).font(ConsoleStyle.font(13, .semibold))
+            .lineLimit(1).truncationMode(.middle)
+            .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func thumbnail(_ url: URL, stacked: Bool) -> some View {
+        Group {
+            if let image = model.shelfPreviews[url] {
+                Image(nsImage: image).resizable().scaledToFit()
             } else {
-                PageGlyph()
-                    .fill(.white.opacity(0.92))
-                    .frame(width: 30, height: 38)
-                    .overlay(alignment: .bottomLeading) {
-                        if let badge = ShelfFileKind.badge(name: item.name) {
-                            Text(badge)
-                                .font(ConsoleStyle.font(BoxTokens.FontSize.v10, .semibold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, BoxTokens.Spacing.v2)
-                                .frame(height: 12)
-                                .background(kind.color, in: RoundedRectangle(cornerRadius: BoxTokens.Radius.v2))
-                                .fixedSize()
-                                .offset(x: -5, y: 7)
-                        }
-                    }
+                Image(nsImage: NSWorkspace.shared.icon(for: .image)).resizable().scaledToFit()
             }
         }
-        .frame(width: Self.size, height: 80)
-        .background(model.shelfSelection.contains(item.url) ? ConsoleStyle.accent.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 12))
+        .padding(2)
+        .frame(width: stacked ? 112 : nil, height: stacked ? 74 : nil)
+        .background(Color(white: 0.16))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.white.opacity(0.94), lineWidth: 2))
+        .shadow(color: .black.opacity(0.24), radius: 2, y: 1)
+    }
+}
+
+private struct FanArea: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.maxX, y: rect.maxY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.minY))
+        path.addCurve(to: CGPoint(x: rect.minX, y: rect.maxY),
+                      control1: CGPoint(x: rect.maxX - 0.5523 * rect.width, y: rect.minY),
+                      control2: CGPoint(x: rect.minX, y: rect.maxY - 0.5523 * rect.height))
+        path.closeSubpath()
+        return path
     }
 }
 
 struct ShelfTab: View {
     let model: ConsoleModel
     fileprivate static let space = "shelf"
-    fileprivate static let fileGap = 4.0
+
+    private var foldedState: Bool { model.presentsShelf && !model.contentShown }
+    private var reduceMotion: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+
+    private func reveal(_ index: Int, count: Int) -> Animation? {
+        if model.closingShelf {
+            if reduceMotion { return .easeIn(duration: ShelfFold.fade) }
+            return .easeInOut(duration: ShelfFold.duration).delay(ShelfFold.delay(index, count: count))
+        }
+        guard model.expanded else { return nil }
+        if reduceMotion { return .easeOut(duration: 0.22) }
+        // Раскрытие с небольшим сдвигом между соседями, без анимации при листании.
+        return .spring(duration: 0.54, bounce: 0.13).delay(Double(index) * 0.032)
+    }
 
     var body: some View {
-        Group {
-            if model.shelf.items.isEmpty {
-                VStack(spacing: BoxTokens.Spacing.v24) {
-                    LibraryCharacter(skin: model.librarySkin, paused: !model.expanded)
-                        .promoTarget("library-character")
-                    VStack(spacing: BoxTokens.Spacing.v8) {
-                        Text("Перетащите сюда файлы, чтобы держать их под рукой")
-                            .font(ConsoleStyle.font(BoxTokens.FontSize.v14, .medium)).foregroundStyle(ConsoleStyle.text)
-                        Text("До \(ShelfModule.capacity) файлов. Новые снимки заменяют старые незакреплённые")
-                            .font(ConsoleStyle.font(BoxTokens.FontSize.v12, .medium)).foregroundStyle(ConsoleStyle.caption)
+        let cards = model.visibleShelfCards
+        let layout = ShelfFan.layout(for: cards.count)
+        ZStack(alignment: .bottomTrailing) {
+            if model.shelfEnabled && !cards.isEmpty {
+                ZStack(alignment: .topLeading) {
+                    backdrop
+                    ForEach(Array(cards.enumerated()), id: \.element.id) { index, item in
+                        let folded = foldedState && !reduceMotion
+                        let center = folded ? layout.origin : layout.centers[index]
+                        ShelfTile(model: model, item: item)
+                            .scaleEffect(folded ? 0.22 : 1)
+                            .rotationEffect(.degrees(folded ? 18 : 0))
+                            .opacity(foldedState ? 0 : 1)
+                            .position(x: center.x * model.fanScale, y: center.y * model.fanScale)
+                            .animation(reveal(index, count: cards.count), value: foldedState)
                     }
-                }
-                .padding(ConsoleStyle.cardPadding)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v20).strokeBorder(.white.opacity(0.16), style: StrokeStyle(lineWidth: 1, dash: [4, 4])))
-                .contentShape(Rectangle()).onTapGesture { model.chooseFiles() }
-            } else {
-                files
-            }
-        }
-        .contextMenu {
-            Menu("Сортировка") {
-                ForEach(ShelfSort.allCases, id: \.self) { sort in Button(sort.title) { model.sortShelf(sort) } }
-            }
-            Button("Отменить изменение Библиотеки") { model.undoShelf() }.disabled(!model.shelfHistory.canUndo)
-            Button("Повторить изменение Библиотеки") { model.redoShelf() }.disabled(!model.shelfHistory.canRedo)
-        }
-        .overlay {
-            if model.dropTargeted {
-                RoundedRectangle(cornerRadius: ConsoleStyle.cardRadius, style: .continuous)
-                    .strokeBorder(ConsoleStyle.dropAccent, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                    .allowsHitTesting(false)
-            }
-        }
-    }
-
-    private func footerButton(_ title: String, action: @escaping () -> Void) -> some View {
-        ConsoleActionButton(title: title, color: title == "Добавить" ? ConsoleStyle.green : ConsoleStyle.red, action: action)
-            .promoTarget("shelf-\(title)")
-    }
-
-    private var files: some View {
-        VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {
-            let items = model.shelfCards
-            let columns = ConsoleLayout.shelfColumns
-            VStack(alignment: .leading, spacing: BoxTokens.Spacing.v8) {
-                ForEach(0..<((items.count + columns - 1) / columns), id: \.self) { row in
-                    HStack(spacing: Self.fileGap) {
-                        ForEach(items.dropFirst(row * columns).prefix(columns)) { ShelfTile(model: model, item: $0) }
-                    }
-                }
-            }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                // Пустое место тоже страница: клик снимает выделение, тянешь — рамка.
-                // Жесты на фоне под плитками: на самой сетке клик по плитке сначала сбрасывал бы выделение, и ⇧ / ⌘ не работали.
-                .background {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture { model.clearShelfSelection() }
-                        .gesture(
-                            DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
-                                .onChanged { drag in
-                                    model.dragRubber(CGRect(
-                                        x: min(drag.startLocation.x, drag.location.x), y: min(drag.startLocation.y, drag.location.y),
-                                        width: abs(drag.location.x - drag.startLocation.x), height: abs(drag.location.y - drag.startLocation.y)
-                                    ))
-                                }
-                                .onEnded { _ in model.dragRubber(nil) }
-                        )
-                }
-                .overlay(alignment: .topLeading) {
                     if let rubber = model.shelfRubber {
-                        RoundedRectangle(cornerRadius: BoxTokens.Radius.v4, style: .continuous)
-                            .fill(.white.opacity(0.1))
-                            .overlay(RoundedRectangle(cornerRadius: BoxTokens.Radius.v4, style: .continuous).strokeBorder(.white.opacity(0.5), lineWidth: 1))
+                        Rectangle().fill(ConsoleStyle.blue.opacity(0.12))
+                            .overlay(Rectangle().strokeBorder(ConsoleStyle.blue, lineWidth: 1))
                             .frame(width: rubber.width, height: rubber.height)
-                            .offset(x: rubber.minX, y: rubber.minY)
-                            .allowsHitTesting(false)
+                            .offset(x: rubber.minX, y: rubber.minY).allowsHitTesting(false)
                     }
                 }
                 .coordinateSpace(name: Self.space)
                 .onPreferenceChange(ShelfFrames.self) { frames in
                     MainActor.assumeIsolated { model.shelfFrames = frames }
                 }
-            footer.frame(height: 26).padding(BoxTokens.Spacing.v8)
-                .help("Начни печатать имя файла. Стрелки — выделение, пробел — просмотр, ⌘Z — отмена. Порядок и закрепление — в контекстном меню.")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .overlay(alignment: .bottomTrailing) {
+            if model.dropTargeted && !cards.isEmpty {
+                Text("Добавить в Библиотеку").padding(12)
+                    .background(.regularMaterial, in: Capsule()).allowsHitTesting(false)
+            }
         }
     }
 
-    private var hint: String {
-        if model.activeStack != nil { return "Двойной клик откроет файл" }
-        if model.shelf.items.count == ShelfModule.capacity { return "Библиотека заполнена. Убери файл, чтобы добавить новый" }
-        return "В центр картинки — в стопку, на край — переместить"
-    }
-
-    private var footer: some View {
-        let selected = model.shelfTargets().count
-        return HStack(alignment: .bottom, spacing: BoxTokens.Spacing.v4) {
-            Text(selected > 0 ? "Выбрано \(selected). Потяни, чтобы забрать" : hint)
-                .font(ConsoleStyle.noteFont)
-                .foregroundStyle(ConsoleStyle.caption)
-                .lineLimit(1)
-                .frame(height: 16)
-            Spacer(minLength: 4)
-            if selected > 0 {
-                footerButton("Убрать") { model.removeSelectedFiles() }
-            } else if model.activeStack != nil {
-                footerButton("Разгруппировать") { model.unstackShelf(model.shelfOrder) }
-            } else {
-                footerButton("Добавить") { model.chooseFiles() }
-                footerButton("Очистить") { model.clearShelf() }
+    private var backdrop: some View {
+        // У полностью прозрачного NSPanel macOS пропускает события между значками.
+        // Минимальная альфа сохраняет выделение рамкой и прокрутку внутри четверти круга.
+        FanArea().fill(Color.black.opacity(1.0 / 255)).contentShape(FanArea())
+            .gesture(DragGesture(minimumDistance: 4, coordinateSpace: .named(Self.space))
+                .onChanged { drag in
+                    model.dragRubber(CGRect(
+                        x: min(drag.startLocation.x, drag.location.x), y: min(drag.startLocation.y, drag.location.y),
+                        width: abs(drag.location.x - drag.startLocation.x), height: abs(drag.location.y - drag.startLocation.y)
+                    ))
+                }
+                .onEnded { _ in model.dragRubber(nil) }
+                .exclusively(before: TapGesture().onEnded {
+                    model.clearShelfSelection()
+                    model.setExpanded(false)
+                }))
+            .contextMenu {
+                Button("Добавить файлы или папки…") { model.chooseFiles() }.disabled(!model.acceptsShelfFiles)
+                ShelfCommands(model: model)
             }
+    }
+}
+
+private struct ShelfCommands: View {
+    let model: ConsoleModel
+
+    var body: some View {
+        if model.shelf.items.count >= ShelfModule.capacity {
+            Text("Лимит — \(ShelfModule.capacity) файлов")
+        }
+        if model.shelfPages > 1 {
+            Button("Новее") { model.turnShelf(to: model.shelfPage - 1) }.disabled(model.shelfPage == 0)
+            Button("Раньше") { model.turnShelf(to: model.shelfPage + 1) }.disabled(model.shelfPage + 1 == model.shelfPages)
+        }
+        if model.activeStack != nil {
+            Text("Выбрано \(model.shelfSelection.count) из \(model.shelfOrder.count)")
+            Button("Вернуться в Библиотеку") { model.showStack(nil) }
+            Button("Разгруппировать") { model.unstackShelf(model.shelfOrder) }
+        } else {
+            Menu("Сортировка") {
+                ForEach(ShelfSort.allCases, id: \.self) { sort in Button(sort.title) { model.sortShelf(sort) } }
+            }
+        }
+        Button("Отменить изменение") { model.undoShelf() }.disabled(!model.shelfHistory.canUndo)
+        Button("Повторить изменение") { model.redoShelf() }.disabled(!model.shelfHistory.canRedo)
+        if !model.shelfSelection.isEmpty {
+            Button("Убрать выбранное") { model.removeSelectedFiles() }
+        }
+        if model.activeStack == nil {
+            Button("Очистить Библиотеку", role: .destructive) { model.clearShelf() }
         }
     }
 }

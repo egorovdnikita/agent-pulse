@@ -196,18 +196,8 @@ final class PulseModel {
         }
     }
 
-    /// Курсор над телом маскота: файл принимается только здесь, а не на всей панели с облачком.
-    var cursorOverMascot: Bool {
-        guard let center = animator.screenCenter else { return false }
-        let mouse = NSEvent.mouseLocation
-        return hypot(mouse.x - center.x, mouse.y - center.y) <= config.display.mascotSize / 2 + 8
-    }
-
-    /// Съел файл и передал на полку. Мозг получает только сигнал, без имени и пути.
-    func feedMascot(_ urls: [URL]) {
-        guard !urls.isEmpty else { return }
-        inbox.yield(.signal(Signal(.console, .fileEaten)))
-        console.addToShelf(urls)
+    private func overBadge(_ mouse: CGPoint, center: CGPoint) -> Bool {
+        MascotBadge(model: console).contains(mouse, center: center, diameter: config.display.mascotSize)
     }
 
     /// Какие боты Agent Pals установлены целиком; перечитывается при смене облика в настройках.
@@ -255,7 +245,6 @@ final class PulseModel {
                 case .limits(let snapshot):
                     guard snapshot.service == .codex else { continue }
                     self.console.ingest(snapshot)
-                    self.console.limits.book.save()
                 case .tick(let now):
                     // Маскот спрятан (полный экран, простой) — курсор и облачко не нужны, мозг тикает раз в секунду.
                     // Во сне — как обычно: тряска курсора и поглаживание ловятся только на частых замерах.
@@ -266,6 +255,7 @@ final class PulseModel {
                     self.update(now: now)
                 }
             }
+                    self.console.limits.book.save()
         }
         let inbox = inbox
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
@@ -530,7 +520,8 @@ final class PulseModel {
         let overBubble = visibleBubbleText != nil
             && mouse.x >= bubbleMinX && mouse.x <= bubbleMinX + BubbleView.maxWidth
             && abs(mouse.y - center.y) <= 46
-        let nowInteractive = inside || overBubble
+        let nowInteractive = MascotControl.clickArea(center: center, diameter: diameter).contains(mouse)
+            || overBubble || overBadge(mouse, center: center)
         if nowInteractive != interactive {
             interactive = nowInteractive
             onInteractiveChange?(nowInteractive)
@@ -574,6 +565,7 @@ final class PulseModel {
 
     /// Клик по облачку: новость — открыть статью, иначе как клик по маскоту.
     func tapBubble() {
+        console.setExpanded(false)
         if let news = recentNews, let url = URL(string: news.link) {
             open(news, url)
         } else {
@@ -588,8 +580,12 @@ final class PulseModel {
         saveNewsDesk()
     }
 
-    /// Клик по маскоту: новость — открыть статью; в агентном состоянии — переход к источнику; иначе — тычок.
+    /// Переход к источнику остаётся на облачке. При отключённом Пульте сохраняем прежний клик.
     func tapMascot() {
+        if console.enabled && console.shelfEnabled {
+            console.toggle()
+            return
+        }
         if let news = recentNews, let url = URL(string: news.link) {
             open(news, url)
             return

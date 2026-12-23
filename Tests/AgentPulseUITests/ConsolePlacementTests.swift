@@ -33,6 +33,7 @@ import Testing
         let model = ConsoleModel(promo: true)
         let panel = ConsolePanel(model: model)
         panel.place(on: screen, anchor: .bottomRight)
+        model.addToShelf([URL(filePath: "/tmp/\(UUID()).txt")])
         model.setExpanded(true)
         panel.place(on: screen, anchor: .bottomRight)
         model.setExpanded(false)

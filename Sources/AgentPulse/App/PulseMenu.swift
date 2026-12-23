@@ -47,6 +47,9 @@ struct PulseMenuItems: View {
         Toggle("Показывать маскота", isOn: Binding(get: { model.overlayVisible }, set: { app.setOverlayVisible($0) }))
         Toggle("Рассказывать новости", isOn: Binding(get: { model.config.character.designNews }, set: { app.setDesignNews($0) }))
         Divider()
+        if model.console.canUndoEmptyShelf {
+            Button("Отменить удаление из Библиотеки") { model.console.undoShelf() }
+        }
         Button("Настройки…") { app.showSettings() }
             .keyboardShortcut(",")
         Divider()
@@ -99,6 +102,9 @@ enum PulseMenu {
         news.state = model.config.character.designNews ? .on : .off
         menu.addItem(news)
         menu.addItem(.separator())
+        if model.console.canUndoEmptyShelf {
+            menu.addItem(ActionItem("Отменить удаление из Библиотеки") { model.console.undoShelf() })
+        }
         menu.addItem(ActionItem("Настройки…", key: ",") { app.showSettings() })
         menu.addItem(.separator())
         menu.addItem(ActionItem("Выйти из Agent Pulse", key: "q") { NSApp.terminate(nil) })

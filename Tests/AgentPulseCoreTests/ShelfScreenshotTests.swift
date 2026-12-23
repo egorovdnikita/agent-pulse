@@ -4,75 +4,51 @@ import Testing
 @testable import AgentPulseCore
 
 @Suite struct ShelfScreenshotTests {
-    @Test func fullLibraryRotatesOldestScreenshotAfterManualSort() throws {
-        try withLibrary { root, shelf, urls in
-            let pinned = urls[0]
-            let oldestUnpinned = urls[1]
-            shelf.pin([pinned], value: true)
-            shelf.sort(.name)
-            let newest = try screenshot(in: root, named: "new.png")
-
-            #expect(shelf.add([newest]) == [.shelfChanged])
-            #expect(shelf.items.count == ShelfModule.capacity)
-            #expect(Array(shelf.displayItems.prefix(2).map(\.url)) == [pinned, newest])
-            #expect(!shelf.items.contains { $0.url == oldestUnpinned })
-            #expect(shelf.items.contains { $0.name == "reference.png" })
-            #expect(FileManager.default.fileExists(atPath: oldestUnpinned.path))
-            #expect(shelf.add([newest]).isEmpty)
-        }
-    }
-
-    @Test func largeBatchKeepsNewestAndSurvivesReload() throws {
-        try withLibrary { root, shelf, urls in
-            let incoming = try (0...ShelfModule.capacity).map {
-                try screenshot(in: root, named: "batch-\($0).png")
-            }
-            shelf.pin([urls[0]], value: true)
-            #expect(shelf.add(incoming + [incoming[0]]) == [.shelfChanged])
-            let expected = [urls[0]] + Array(incoming.suffix(ShelfModule.capacity - 2).reversed())
-                + [root.appending(path: "reference.png")]
-            #expect(shelf.displayItems.map(\.url) == expected)
-
-            let store = root.appending(path: "shelf.json")
-            try shelf.save(to: store)
-            try #require(removexattr(incoming[incoming.count - 1].path,
-                                     "com.apple.metadata:kMDItemIsScreenCapture", 0) == 0)
-            let restored = ShelfModule.load(from: store)
-            #expect(restored.displayItems.map(\.url) == expected)
-            #expect(restored.displayItems[1].isScreenshot)
-        }
-    }
-
-    @Test func legacyScreenshotsCanRotateButPinnedOnesCannot() throws {
-        try withLibrary { root, shelf, urls in
-            let legacy = shelf.items.map { ["url": $0.url.absoluteString] }
-            let data = try JSONEncoder().encode(legacy)
-            shelf.restore(try JSONDecoder().decode([ShelfItem].self, from: data))
-            shelf.pin(urls, value: true)
-            let newest = try screenshot(in: root, named: "new.png")
-            #expect(shelf.add([newest]).isEmpty)
-
-            shelf.pin([urls[0]], value: false)
-            #expect(shelf.add([newest]) == [.shelfChanged])
-            #expect(!shelf.items.contains { $0.url == urls[0] })
-            #expect(shelf.items.count == ShelfModule.capacity)
-        }
-    }
-
-    private func withLibrary(
-        _ exercise: (URL, inout ShelfModule, [URL]) throws -> Void
-    ) throws {
+    @Test func adjacentIntervalsSurviveReloadAndRespectManualEdits() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        let urls = try (0..<(ShelfModule.capacity - 1)).map {
-            try screenshot(in: root, named: "capture-\($0).png")
+        let urls = try [0, 60, 120, 179, 240, 241, 242].map { offset in
+            let url = try screenshot(in: root, named: "shot-\(offset).png")
+            try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000 + Double(offset))], ofItemAtPath: url.path)
+            return url
         }
-        let reference = root.appending(path: "reference.png")
+        let reference = root.appending(path: "regular.png")
         try Data().write(to: reference)
         var shelf = ShelfModule()
-        _ = shelf.add([reference] + urls)
-        try exercise(root, &shelf, urls)
+        _ = shelf.add([urls[0], reference, urls[1]])
+        _ = shelf.add(Array(urls[2...5]))
+        let store = root.appending(path: "shelf.json")
+        try shelf.save(to: store)
+        shelf = ShelfModule.load(from: store)
+        let first = try #require(shelf.items.first?.stackID)
+        #expect(shelf.items.filter { $0.stackID == first }.map(\.url) == Array(urls.prefix(4)))
+        #expect(shelf.items[1].stackID == nil)
+        let second = try #require(shelf.items.last?.stackID)
+        #expect(second != first && shelf.items[5].stackID == second)
+        shelf.unstack([urls[4]])
+        try shelf.save(to: store)
+        shelf = ShelfModule.load(from: store)
+        _ = shelf.add([urls[6]])
+        #expect(shelf.items.suffix(3).allSatisfy { $0.stackID == nil })
+    }
+
+    @Test func fullLibraryNeverEvictsOrTruncatesLegacyReferences() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let first = try screenshot(in: root, named: "first.png")
+        let incoming = try screenshot(in: root, named: "new.png")
+        let urls = [first] + (1..<ShelfModule.capacity).map { root.appending(path: "\($0).pdf") }
+        var shelf = ShelfModule()
+        _ = shelf.add(urls)
+        #expect(shelf.add([incoming]).isEmpty)
+        #expect(shelf.items.map(\.url) == urls)
+        let store = root.appending(path: "legacy.json")
+        try JSONEncoder().encode(urls + [incoming]).write(to: store)
+        let restored = ShelfModule.load(from: store)
+        #expect(restored.items.map(\.url) == urls + [incoming])
+        #expect(FileManager.default.fileExists(atPath: first.path))
     }
 
     private func screenshot(in root: URL, named name: String) throws -> URL {

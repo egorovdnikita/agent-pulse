@@ -18,9 +18,9 @@ import Testing
         tile.url = files[1]
         #expect(tile.destination(for: [folder], x: 43) != .stack)
         #expect(tile.destination(for: [files[3]], x: 43) != .stack)
-        #expect(tile.receive([files[0]], x: 2))
+        #expect(tile.receive([files[0]], x: 84))
         #expect(model.shelfOrder.suffix(2) == [files[0], files[1]])
-        #expect(tile.receive([files[0]], x: 85))
+        #expect(tile.receive([files[0]], x: 2))
         #expect(model.shelfOrder.suffix(2) == [files[1], files[0]])
         #expect(tile.receive([files[0]], x: 43))
         #expect(model.shelfOrder.count == 4)
