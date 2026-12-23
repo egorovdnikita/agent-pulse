@@ -23,6 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var networkRecovery = NetworkRecovery()
     private var networkRefreshTask: Task<Void, Never>?
     private let screenshots = ScreenshotWatcher()
+    private let copiedImages = ShelfImageCopy()
     private var server: SocketServer?
     private var cowork: CoworkWatcher?
     private var orca: OrcaWatcher?
@@ -189,6 +190,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         companion?.stop()
         chatWindow?.stop()
         screenshots.stop()
+        copiedImages.stop()
         networkRefreshTask?.cancel()
         senses.forEach { $0.stop() }
         model.markCleanExit()
@@ -312,6 +314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.showMenu() }
         }
         startScreenshots()
+        startCopiedImages()
         // Отладка: `--shelf-demo путь` — положить файл на полку, как бросок.
         if let index = CommandLine.arguments.firstIndex(of: "--shelf-demo"), index + 1 < CommandLine.arguments.count {
             console.addToShelf([URL(fileURLWithPath: CommandLine.arguments[index + 1])])
@@ -491,6 +494,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.config.console.enabled = on
         try? model.config.save()
         model.console.enabled = on
+        startCopiedImages()
         if !on { model.console.setExpanded(false) }
         updateConsoleVisibility()
         applyConsoleHotKey()
@@ -528,8 +532,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         model.config.console.shelf = on
         try? model.config.save()
         model.console.shelfEnabled = on
+        startCopiedImages()
         if !on { model.console.setExpanded(false); model.console.clearShelfSelection() }
         startScreenshots()
+    }
+
+    func setShelfCopiedImages(_ on: Bool) {
+        model.config.console.shelfCopiedImages = on
+        try? model.config.save()
+        if on && !CGPreflightListenEventAccess() && !AXIsProcessTrusted() {
+            _ = CGRequestListenEventAccess()
+        }
+        startCopiedImages()
+    }
+
+    private func startCopiedImages() {
+        copiedImages.stop()
+        let settings = model.config.console
+        guard settings.enabled, settings.shelf, settings.shelfCopiedImages else { return }
+        copiedImages.start(console: model.console)
     }
 
     func setShelfScreenshots(_ on: Bool) {
@@ -586,6 +607,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Лимиты Codex: раз в 5 мин и после его событий, но не чаще раза в минуту.
     private func refreshCodex(force: Bool) {
         let settings = model.config.console
+                    self.model.console.limits.book.save()
         let profile = CodexLimitsRefresh.Profile(executable: settings.codexPath, home: settings.codexHome)
         if codexRefresh.select(profile) {
             // В том числе первый запуск: кеш без подтверждённого профиля нельзя показывать как его лимиты.
@@ -607,7 +629,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             guard let self else { return }
             let accepted = self.codexRefresh.finish(request)
             self.model.console.refreshingLimits.remove(.codex)
-                    self.model.console.limits.book.save()
             if accepted, self.model.config.console.enabled, self.model.config.console.limits {
                 // Применяем синхронно на главном акторе: переключение не вклинится между проверкой и записью.
                 let hasWeek = snapshot?.windows.contains { $0.kind == .week } == true

@@ -525,6 +525,15 @@ private struct ConsoleSettings: View {
                             Text("Снимки с паузой до минуты собираются в серию. До \(ShelfModule.capacity) файлов без автоматического удаления").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)
                         }
                     }
+                    ModuleOption {
+                        Toggle(isOn: Binding(get: { settings.shelfCopiedImages }, set: { app.setShelfCopiedImages($0) })) {
+                            Text("Изображения из буфера после ⇧⌘C")
+                            Text(settings.shelfCopiedImages && !CGPreflightListenEventAccess() && !AXIsProcessTrusted()
+                                 ? "Разреши мониторинг ввода в настройках macOS и перезапусти Pulse."
+                                 : "Копии сохраняются на Mac и остаются после удаления ссылки из Библиотеки.")
+                                .font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)
+                        }
+                    }
                 }
                 card("Диктовка", "Зажми клавишу, говори, отпусти", icon: "mic", tint: Color(nsColor: .systemIndigo), isOn: settings.dictation, toggle: { app.setDictationEnabled($0) }) {
                     DictationOptions(model: model, app: app, controller: app.dictation)

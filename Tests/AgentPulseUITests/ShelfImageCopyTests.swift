@@ -1,0 +1,54 @@
+import AppKit
+import Testing
+@testable import AgentPulse
+
+@MainActor @Suite struct ShelfImageCopyTests {
+    @Test func importsOnlyFreshShortcutImage() async throws {
+        let board = NSPasteboard.withUniqueName()
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        let model = ConsoleModel(promo: true)
+        let watcher = ShelfImageCopy()
+        defer {
+            watcher.stop()
+            board.releaseGlobally()
+            try? FileManager.default.removeItem(at: directory)
+        }
+        func send(_ type: NSEvent.EventType, _ flags: NSEvent.ModifierFlags = [.command, .shift]) throws {
+            let event = try #require(NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags,
+                timestamp: 0, windowNumber: 0, context: nil, characters: "C", charactersIgnoringModifiers: "C",
+                isARepeat: false, keyCode: 8))
+            watcher.receive(event, board: board, console: model, directory: directory)
+        }
+        let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0))
+        let png = try #require(bitmap.representation(using: .png, properties: [:]))
+        board.clearContents()
+        board.setData(png, forType: .png)
+        try send(.flagsChanged)
+        try send(.keyDown)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(model.shelf.items.isEmpty)
+        board.clearContents()
+        board.setString("Пример", forType: .string)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(model.shelf.items.isEmpty)
+        try send(.flagsChanged, [.command])
+        try send(.keyDown, [.command])
+        board.clearContents()
+        board.setData(png, forType: .png)
+        try await Task.sleep(for: .milliseconds(100))
+        #expect(model.shelf.items.isEmpty)
+        try send(.flagsChanged)
+        try send(.keyDown)
+        try send(.flagsChanged, [])
+        board.clearContents()
+        board.setData(png, forType: .png)
+        let count = board.changeCount
+        for _ in 0..<50 where model.shelf.items.isEmpty { try await Task.sleep(for: .milliseconds(50)) }
+        let url = try #require(model.shelf.items.first?.url)
+        #expect(try Data(contentsOf: url) == png)
+        #expect(board.changeCount == count)
+        #expect(board.data(forType: .png) == png)
+    }
+}
