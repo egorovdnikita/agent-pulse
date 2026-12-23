@@ -210,7 +210,13 @@ final class ConsoleModel {
     var weeklyRing: CapsuleRing? {
         limitsEnabled ? limits.capsule(now: now).rings.first : nil
     }
-    var badgeWidth: CGFloat { 72 }
+    var badgeWidth: CGFloat {
+        switch weeklyRing?.figure.count {
+        case 4: 72  // 100%
+        case 3: 63  // 10–99%
+        default: 54 // 0–9% или прочерк
+        }
+    }
     var showsBadge: Bool { enabled && limitsEnabled }
 
     /// Что в капсуле: лидер.

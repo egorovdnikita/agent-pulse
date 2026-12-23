@@ -5,6 +5,17 @@ import Testing
 @testable import AgentPulse
 
 @Suite @MainActor struct ShelfRevealTests {
+    @Test func badgeWidthFollowsRemainingDigits() {
+        let model = ConsoleModel(promo: true)
+        #expect(model.badgeWidth == 54)
+        for (remaining, width) in [(100, 72), (99, 63), (10, 63), (9, 54), (0, 54)] {
+            model.ingest(.init(service: .codex, windows: [
+                .init(kind: .week, usedPercent: Double(100 - remaining), resetsAt: nil)
+            ], at: Date()))
+            #expect(model.badgeWidth == CGFloat(width))
+        }
+    }
+
     @Test func clickAreaIncludesMarginsAroundMascotAndBadge() {
         let area = MascotControl.clickArea(center: .zero, diameter: 52)
         #expect(area.contains(CGPoint(x: -56, y: 41)))
