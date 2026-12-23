@@ -3,6 +3,26 @@ import Testing
 @testable import AgentPulseCore
 
 @Suite struct LimitsCacheTests {
+    @Test func weeklyBalanceSurvivesRestartOnlyForMatchingProfile() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let profile = CodexLimitsRefresh.Profile(executable: nil, home: "A")
+        let other = CodexLimitsRefresh.Profile(executable: nil, home: "B")
+        let now = Date()
+        let received = now.addingTimeInterval(-3600)
+        var module = LimitsModule()
+        _ = module.ingest(.init(service: .codex, windows: [
+            .init(kind: .week, usedPercent: 100, resetsAt: now.addingTimeInterval(60))
+        ], at: received), now: received)
+        module.book.save(to: profile.cacheURL(in: root))
+        let restored = LimitsModule(book: LimitsBook.load(from: profile.cacheURL(in: root)))
+        let ring = try #require(restored.capsule(now: now).rings.first)
+        #expect(ring.figure == "0%")
+        #expect(ring.stale)
+        #expect(restored.capsule(now: now.addingTimeInterval(61)).rings.first?.figure == "100%")
+        #expect(LimitsBook.load(from: other.cacheURL(in: root)).snapshots.isEmpty)
+    }
+
     @Test func restartKeepsBothServicesAndFreshness() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }

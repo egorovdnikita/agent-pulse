@@ -22,7 +22,7 @@ final class ConsoleModel {
     init(promo: Bool = false) {
         promoMode = promo
         translate = TranslateModule(preferences: promo ? TranslatePreferences() : TranslatePreferences.load())
-        limits = LimitsModule(book: promo ? LimitsBook() : LimitsBook.load())
+        limits = LimitsModule()
         prompterLibrary = promo ? PrompterLibrary() : PrompterLibrary.load()
         translationTerms = promo ? TranslationTerms() : TranslationTerms.load()
         shelf = promo ? ShelfModule() : ShelfModule.load()
@@ -236,15 +236,27 @@ final class ConsoleModel {
 
     // MARK: - Данные модулей
 
+    @ObservationIgnored private var limitsURL: URL?
+
+    func selectLimitsProfile(_ profile: CodexLimitsRefresh.Profile) {
+        limitsURL = promoMode ? nil : profile.cacheURL()
+        now = Date()
+        limits = LimitsModule(book: limitsURL.map { LimitsBook.load(from: $0, now: now) } ?? LimitsBook())
+        refresh(agentWaiting: false)
+    }
+
     func clearLimits(_ service: LimitService) {
         limits.book.clear(service)
-        if !promoMode { limits.book.save() }
+        if let limitsURL { limits.book.save(to: limitsURL) }
         refresh(agentWaiting: false)
     }
 
     func ingest(_ snapshot: LimitSnapshot) {
         now = Date()
         apply(limits.ingest(snapshot, now: now))
+        if let limitsURL, snapshot.service == .codex, snapshot.windows.contains(where: { $0.kind == .week }) {
+            limits.book.save(to: limitsURL)
+        }
         refresh(agentWaiting: false)
     }
 

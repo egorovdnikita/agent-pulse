@@ -19,7 +19,7 @@ import Testing
         model.ingest(LimitSnapshot(service: .codex, windows: [
             LimitWindow(kind: .week, usedPercent: 37, resetsAt: now.addingTimeInterval(86000))
         ], at: now))
-        #expect(model.weeklyRing?.figure == "37%")
+        #expect(model.weeklyRing?.figure == "63%")
         let width = model.badgeWidth
         #expect(model.showsBadge)
         model.addToShelf([URL(filePath: "/tmp/\(UUID()).pdf")])
@@ -28,7 +28,7 @@ import Testing
         model.limitsEnabled = false
         #expect(!model.showsBadge)
         model.limitsEnabled = true
-        #expect(model.weeklyRing?.figure == "37%")
+        #expect(model.weeklyRing?.figure == "63%")
         for d: CGFloat in [40, 52, 72] {
             #expect(model.badgeWidth <= MascotView.boxSize(d))
             let badge = MascotBadge(model: model)

@@ -607,11 +607,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Лимиты Codex: раз в 5 мин и после его событий, но не чаще раза в минуту.
     private func refreshCodex(force: Bool) {
         let settings = model.config.console
-                    self.model.console.limits.book.save()
         let profile = CodexLimitsRefresh.Profile(executable: settings.codexPath, home: settings.codexHome)
         if codexRefresh.select(profile) {
-            // В том числе первый запуск: кеш без подтверждённого профиля нельзя показывать как его лимиты.
-            model.console.clearLimits(.codex)
+            model.console.selectLimitsProfile(profile)
             model.codexStatus = "Проверяю выбранный профиль…"
             model.console.limitRefreshProblems[.codex] = nil
         }

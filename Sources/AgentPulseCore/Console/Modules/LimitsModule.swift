@@ -1,6 +1,6 @@
 import Foundation
 
-/// Лимиты: недельный расход выбранного профиля Codex.
+/// Бейдж показывает остаток, пороги предупреждений считаются по расходу.
 public struct LimitsModule: ConsoleModule {
     public let id = ConsoleModuleID.limits
     public let title = "Нейросети"
@@ -24,7 +24,7 @@ public struct LimitsModule: ConsoleModule {
 
     public func capsule(now: Date) -> CapsuleContent {
         let week = book.reading(.codex, .week, now: now)
-        let ring = CapsuleRing(service: .codex, fraction: week.map { Double($0.usedPercent) / 100 },
+        let ring = CapsuleRing(service: .codex, fraction: week.map { Double($0.remainingPercent) / 100 },
                                zone: week?.zone ?? .normal, stale: week?.stale ?? false)
         return CapsuleContent(rings: [ring], label: week.map { LimitText.label($0, now: now) } ?? LimitText.noData, labelService: .codex)
     }

@@ -255,7 +255,6 @@ final class PulseModel {
                     self.update(now: now)
                 }
             }
-                    self.console.limits.book.save()
         }
         let inbox = inbox
         timer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in

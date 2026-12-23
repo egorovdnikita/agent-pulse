@@ -120,6 +120,7 @@ public struct LimitReading: Sendable, Equatable {
     public var service: LimitService
     public var kind: LimitWindowKind
     public var usedPercent: Int
+    public var remainingPercent: Int { max(0, min(100, 100 - usedPercent)) }
     public var resetsAt: Date?
     public var zone: LimitZone
     /// Данные старше 30 мин: кольцо приглушено, подпись «давно не обновлялось».
@@ -257,7 +258,9 @@ public enum LimitText {
     public static let stale = "давно не обновлялось"
 
     public static func label(_ reading: LimitReading, now: Date, calendar: Calendar = .current) -> String {
-        var parts = [reading.service.title, "\(reading.usedPercent)%"]
+        let value = reading.service == .codex && reading.kind == .week
+            ? "осталось \(reading.remainingPercent)%" : "\(reading.usedPercent)%"
+        var parts = [reading.service.title, value]
         if let resetsAt = reading.resetsAt { parts.append("сброс \(clock(resetsAt, now: now, calendar: calendar))") }
         return parts.joined(separator: " · ")
     }

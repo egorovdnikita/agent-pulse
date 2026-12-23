@@ -513,7 +513,7 @@ private struct ConsoleSettings: View {
                     .disabled(!settings.enabled)
             }
             Group {
-                card("Лимиты", "Недельный расход Codex", icon: "chart.pie", tint: Color(nsColor: .systemGreen), isOn: settings.limits, toggle: { app.setLimitsEnabled($0) }) {
+                card("Лимиты", "Остаток недельного лимита Codex", icon: "chart.pie", tint: Color(nsColor: .systemGreen), isOn: settings.limits, toggle: { app.setLimitsEnabled($0) }) {
                     ModuleOption {
                         Button("Выбрать профиль Codex") { app.showSettings(.sources, anchor: "Лимиты") }
                     }

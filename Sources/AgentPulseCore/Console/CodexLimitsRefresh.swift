@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 
 /// Один запрос за раз. Смена профиля отменяет право старого ответа менять Пульт,
 /// а последнее выбранное значение ждёт освобождения транспорта.
@@ -6,6 +7,11 @@ public struct CodexLimitsRefresh: Sendable {
     public struct Profile: Codable, Equatable, Sendable {
         public let executable: String?
         public let home: String?
+        public func cacheURL(in directory: URL = PulsePaths.supportDirectory) -> URL {
+            let key = (executable ?? "") + "\0" + (home ?? "")
+            let id = SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+            return directory.appending(path: "limits-\(id).json")
+        }
         public init(executable: String?, home: String?) {
             self.executable = executable?.isEmpty == false ? executable : nil
             self.home = home?.isEmpty == false ? home : nil
@@ -24,7 +30,7 @@ public struct CodexLimitsRefresh: Sendable {
     private var sequence: UInt64 = 0
     public init() {}
 
-    /// true — старые окна/зоны/отдых нужно удалить, включая кеш первого запуска.
+    /// true — переключить состояние и кеш на выбранный профиль.
     @discardableResult
     public mutating func select(_ selected: Profile) -> Bool {
         guard selected != profile else { return false }

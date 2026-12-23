@@ -199,8 +199,8 @@ private func snapshot(_ used: Double, at: Date = t0, service: LimitService = .cl
         _ = module.ingest(.init(service: .codex, windows: [window(.week, 76)], at: t0), now: t0)
         let capsule = module.capsule(now: t0)
         #expect(capsule.rings.map(\.service) == [.codex])
-        #expect(capsule.rings.first?.fraction == 0.76)
-        #expect(capsule.label.hasPrefix("Codex · 76% · сброс"))
+        #expect(capsule.rings.first?.fraction == 0.24)
+        #expect(capsule.label.hasPrefix("Codex · осталось 24% · сброс"))
     }
 
     @Test func elapsedWeekRequiresFreshReadingAndResetWithinSevenDays() {
@@ -1020,7 +1020,7 @@ private func snapshot(_ used: Double, at: Date = t0, service: LimitService = .cl
             LimitWindow(kind: .fiveHour, usedPercent: 99, resetsAt: now.addingTimeInterval(3600)),
             LimitWindow(kind: .week, usedPercent: 70, resetsAt: now.addingTimeInterval(86_400)),
         ], at: now), now: now)
-        #expect(module.capsule(now: now).rings.first?.figure == "70%")
+        #expect(module.capsule(now: now).rings.first?.figure == "30%")
     }
 }
 

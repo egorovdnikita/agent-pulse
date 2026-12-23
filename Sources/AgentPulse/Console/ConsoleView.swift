@@ -81,7 +81,7 @@ struct MascotBadge: View {
         .shadow(color: .black.opacity(0.22), radius: 4, y: 2)
         .contentShape(Capsule())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(model.weeklyRing.map { "Codex за неделю, " + $0.figure } ?? "Codex")
+        .accessibilityLabel(model.weeklyRing.map { "Недельный лимит Codex, осталось " + $0.figure } ?? "Codex")
         .promoTarget("capsule")
     }
 }
