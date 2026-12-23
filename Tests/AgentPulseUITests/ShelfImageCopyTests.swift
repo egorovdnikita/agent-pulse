@@ -13,10 +13,10 @@ import Testing
             board.releaseGlobally()
             try? FileManager.default.removeItem(at: directory)
         }
-        func send(_ type: NSEvent.EventType, _ flags: NSEvent.ModifierFlags = [.command, .shift]) throws {
+        func send(_ type: NSEvent.EventType, _ flags: NSEvent.ModifierFlags = [.command, .shift], key: UInt16 = 8) throws {
             let event = try #require(NSEvent.keyEvent(with: type, location: .zero, modifierFlags: flags,
                 timestamp: 0, windowNumber: 0, context: nil, characters: "C", charactersIgnoringModifiers: "C",
-                isARepeat: false, keyCode: 8))
+                isARepeat: false, keyCode: key))
             watcher.receive(event, board: board, console: model, directory: directory)
         }
         let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 2, pixelsHigh: 2,
@@ -50,5 +50,32 @@ import Testing
         #expect(try Data(contentsOf: url) == png)
         #expect(board.changeCount == count)
         #expect(board.data(forType: .png) == png)
+
+        // Сначала приложение публикует свой формат, затем заканчивает рендер PNG.
+        for switchApp in [false, true] {
+            let previous = model.shelf.items.count
+            try send(.flagsChanged)
+            try send(.keyDown)
+            try send(.flagsChanged, [])
+            if switchApp { try send(.keyDown, [.command], key: 48) }
+            board.clearContents()
+            if !switchApp {
+                board.setData(Data([1]), forType: .init("com.example.rendering"))
+                try await Task.sleep(for: .milliseconds(150))
+                board.clearContents()
+            }
+            board.setData(png, forType: .png)
+            for _ in 0..<20 where model.shelf.items.count == previous { try await Task.sleep(for: .milliseconds(50)) }
+            #expect(model.shelf.items.count == previous + 1)
+        }
+        // Новая команда копирования отменяет ожидание предыдущей.
+        let previous = model.shelf.items.count
+        try send(.flagsChanged)
+        try send(.keyDown)
+        try send(.keyDown, [.command])
+        board.clearContents()
+        board.setData(png, forType: .png)
+        try await Task.sleep(for: .milliseconds(150))
+        #expect(model.shelf.items.count == previous)
     }
 }
