@@ -4,6 +4,30 @@ import Testing
 @testable import AgentPulse
 
 @Suite @MainActor struct ShelfStackTests {
+    @Test func hiddenReplacementCannotLeaveWithStack() throws {
+        let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let files = (1...5).map { folder.appending(path: "\($0).png") }
+        for file in files { try Data("original".utf8).write(to: file) }
+        let model = ConsoleModel(promo: true)
+        model.addToShelf(files)
+        model.stackShelf(Array(files.dropLast()), on: files[4])
+        let targets = model.shelfTargets(from: try #require(model.shelfOrder.first))
+        try #require(targets.count == 5)
+        let old = targets[4], moved = folder.appending(path: "moved.png")
+        try FileManager.default.moveItem(at: old, to: moved)
+        try Data("unrelated".utf8).write(to: old)
+        let tile = ShelfDragView(frame: .zero)
+        tile.model = model
+        let payload = tile.draggingItems(at: .zero, files: targets)
+        #expect(payload.isEmpty || payload.last?.item as? NSURL == moved as NSURL)
+        let store = folder.appending(path: "shelf.json")
+        try model.shelf.save(to: store)
+        let restored = ShelfModule.load(from: store)
+        #expect(!restored.items.compactMap { $0.verifiedURL() }.contains(old))
+    }
+
     @Test func centerGroupsEdgesMoveAndExportKeepsOriginals() throws {
         _ = NSApplication.shared
         let folder = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)

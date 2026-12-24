@@ -5,6 +5,20 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     public var url: URL
     public var name: String { url.lastPathComponent }
     private var bookmark: Data?
+    private struct FileIdentity: Codable, Sendable, Equatable {
+        let number: UInt64
+        let volume: String
+
+        init?(_ url: URL) {
+            // Номер файла уникален только в пределах тома. stat следует по ссылке.
+            var info = stat()
+            guard stat(url.path, &info) == 0 else { return nil }
+            number = info.st_ino
+            let fresh = URL(fileURLWithPath: url.path, isDirectory: url.hasDirectoryPath)
+            volume = (try? fresh.resourceValues(forKeys: [.volumeUUIDStringKey]))?.volumeUUIDString ?? "dev:\(info.st_dev)"
+        }
+    }
+    private var identity: FileIdentity?
     private var pinned: Bool?
     public fileprivate(set) var stackID: UUID?
     private var directory: Bool?
@@ -25,6 +39,7 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
 
     fileprivate init(url: URL, screenshot: Bool) {
         self.url = url
+        identity = FileIdentity(url)
         directory = (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory
         added = Date()
         self.screenshot = screenshot
@@ -34,14 +49,26 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
         bookmark = try? url.bookmarkData(options: .minimalBookmark, includingResourceValuesForKeys: nil, relativeTo: nil)
     }
 
-    /// Закладка macOS следит за самим файлом; исчезновение диска не удаляет ссылку.
-    public func resolvingReference() -> ShelfItem {
-        guard let bookmark else { return self }
+    /// При повторном использовании пути macOS может вернуть новый файл со stale=true.
+    /// Не обновляем закладку, пока не проверена идентичность исходного файла.
+    public func verifiedURL() -> URL? {
+        if let identity, FileIdentity(url) == identity { return url }
+        guard let bookmark else { return nil }
         var stale = false
         guard let resolved = try? URL(resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting], relativeTo: nil, bookmarkDataIsStale: &stale),
-              resolved.isFileURL, FileManager.default.fileExists(atPath: resolved.path) else { return self }
-        if !stale, resolved.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() { return self }
-        if resolved != url || stale {
+              resolved.isFileURL, let current = FileIdentity(resolved) else { return nil }
+        if let identity {
+            guard current == identity else { return nil }
+        } else if stale && resolved.resolvingSymlinksInPath() == url.resolvingSymlinksInPath() {
+            return nil
+        }
+        return resolved
+    }
+
+    /// Исчезновение диска или подмена файла не удаляет ссылку.
+    public func resolvingReference() -> ShelfItem {
+        guard let resolved = verifiedURL() else { return self }
+        if resolved != url || identity == nil {
             var item = ShelfItem(url: resolved)
             item.stackID = stackID
             item.capturedAt = capturedAt
@@ -150,7 +177,8 @@ public struct ShelfModule: ConsoleModule {
     /// Новый файл занимает прежнее место; уже существующая ссылка не дублируется.
     @discardableResult
     public mutating func replace(_ old: URL, with new: URL) -> Bool {
-        guard new.isFileURL, let index = items.firstIndex(where: { $0.url == old }), old != new else { return false }
+        guard new.isFileURL, let index = items.firstIndex(where: { $0.url == old }),
+              old != new || items[index].verifiedURL() == nil else { return false }
         let canonical = new.resolvingSymlinksInPath()
         let pinned = items[index].isPinned || items.contains { $0.url.resolvingSymlinksInPath() == canonical && $0.isPinned }
         let added = items[index].added

@@ -6,6 +6,7 @@ public struct ShelfFileState: Sendable, Equatable {
     public let available: Bool
     public let modified: Date?
     public let size: Int?
+    public static let unavailable = ShelfFileState(available: false, modified: nil, size: nil)
     public static func isScreenshot(_ url: URL) -> Bool {
         url.isFileURL && getxattr(url.path, "com.apple.metadata:kMDItemIsScreenCapture", nil, 0, 0, 0) > 0
     }

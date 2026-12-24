@@ -294,6 +294,12 @@ final class ConsoleModel {
         refresh(agentWaiting: false)
     }
 
+    func markShelfUnavailable(_ url: URL) {
+        discardShelfPreviews(for: [url])
+        shelfFileStates[url] = .unavailable
+        if !promoMode { NSSound.beep() }
+    }
+
     private func refreshShelfFiles() {
         guard !promoMode, shelfRefreshTask == nil, now.timeIntervalSince(shelfRefreshedAt) >= 3 else { return }
         shelfRefreshedAt = now
@@ -305,7 +311,7 @@ final class ConsoleModel {
             let results = await Task.detached(priority: .utility) {
                 items.map { item in
                     let resolved = item.resolvingReference()
-                    return (item, resolved, ShelfFileState.read(resolved.url))
+                    return (item, resolved, resolved.verifiedURL().map(ShelfFileState.read) ?? .unavailable)
                 }
             }.value
             guard let self else { return }
@@ -357,6 +363,7 @@ final class ConsoleModel {
 
     private func loadPreview(_ url: URL) {
         shelfPreviewTasks[url]?.cancel()
+        guard shelf.items.first(where: { $0.url == url })?.verifiedURL() == url else { return }
         shelfPreviewTasks[url] = Task { [weak self] in
             let image = await ShelfThumbnails.preview(for: url)
             guard !Task.isCancelled, let self, self.shelf.items.contains(where: { $0.url == url }) else { return }
@@ -629,6 +636,7 @@ final class ConsoleModel {
 
     private func loadThumbnail(_ url: URL) {
         shelfThumbnailTask?.cancel()
+        guard shelf.items.last?.verifiedURL() == url else { shelfThumbnail = nil; return }
         shelfThumbnailTask = Task { [weak self] in
             let image = await ShelfThumbnails.image(for: url)
             guard !Task.isCancelled, let self, self.shelf.items.last?.url == url else { return }

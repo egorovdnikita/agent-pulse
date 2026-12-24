@@ -99,6 +99,7 @@ final class ShelfDragView: NSView, NSDraggingSource {
     }
 
     func draggingItems(at point: NSPoint, files: [URL]) -> [NSDraggingItem] {
+        let files = model?.verifiedShelfFiles(files) ?? files
         let side = 48.0
         let generic = NSWorkspace.shared.icon(for: .data)
         return files.enumerated().map { index, file in
