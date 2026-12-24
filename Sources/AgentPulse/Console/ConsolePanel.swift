@@ -95,7 +95,7 @@ final class ConsolePanel: NSPanel {
 
     /// Правая четверть экрана. Бейдж принадлежит окну маскота, здесь только веер и диктовка.
     func place(on screen: NSScreen, anchor: PulseConfig.Display.Anchor, mascotTop: CGFloat? = nil, mascotX: CGFloat? = nil) {
-        ignoresMouseEvents = model.closingShelf
+        ignoresMouseEvents = model.closingShelf || passingShelfDrag
         // У карточек свои тени. Системная тень обводит их общий силуэт чёрным.
         hasShadow = !model.presentsShelf
         let dock = DockReader.read()
@@ -156,6 +156,30 @@ final class ConsolePanel: NSPanel {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
             MainActor.assumeIsolated { self?.invalidateShadow() }
         }
+    }
+
+    private var passingShelfDrag = false
+
+    /// Отказ NSDraggingDestination не передаёт файл окну под панелью.
+    /// На время выноса оставляем активными только подходящие карточки.
+    func routeShelfDrag(at point: NSPoint, files: [URL], throughCards: Bool) {
+        guard model.expanded, let host = contentView, let parent = host.superview else { return }
+        outsidePress = nil
+        let local = convertPoint(fromScreen: point)
+        let target = host.hitTest(parent.convert(local, from: nil)) as? ShelfDragView
+        let accepts = !throughCards && target.map {
+            $0.destination(for: files, x: $0.convert(local, from: nil).x) != nil
+        } == true
+        passingShelfDrag = !accepts
+        if ignoresMouseEvents != passingShelfDrag { ignoresMouseEvents = passingShelfDrag }
+        let opacity: CGFloat = throughCards ? 0 : (accepts ? 1 : 0.35)
+        if alphaValue != opacity { alphaValue = opacity }
+    }
+
+    func endShelfDrag() {
+        passingShelfDrag = false
+        ignoresMouseEvents = model.closingShelf
+        alphaValue = 1
     }
 
     /// Finder получает нажатие ещё до начала перетаскивания. Закрываем только
@@ -222,6 +246,7 @@ final class ConsolePanel: NSPanel {
                 return escape ? nil : event
             }
         } else {
+            endShelfDrag()
             if QLPreviewPanel.sharedPreviewPanelExists(), let preview = QLPreviewPanel.shared(),
                (preview.currentController as AnyObject?) === self { preview.orderOut(nil) }
             menuObservers.forEach(NotificationCenter.default.removeObserver)

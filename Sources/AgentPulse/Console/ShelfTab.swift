@@ -122,7 +122,38 @@ final class ShelfDragView: NSView, NSDraggingSource {
         carried = []
     }
 
+    private weak var dragPanel: ConsolePanel?
+    private var modifierTimer: Timer?
+    private var throughCards = false
+
+    func draggingSession(_ session: NSDraggingSession, willBeginAt screenPoint: NSPoint) {
+        dragPanel = window as? ConsolePanel
+        routeDrag()
+        // При неподвижном курсоре изменение ⌥ не вызывает movedTo.
+        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] timer in
+            guard let self else { timer.invalidate(); return }
+            MainActor.assumeIsolated {
+                if self.throughCards != NSEvent.modifierFlags.contains(.option) { self.routeDrag() }
+            }
+        }
+        modifierTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    func draggingSession(_ session: NSDraggingSession, movedTo screenPoint: NSPoint) {
+        routeDrag()
+    }
+
+    private func routeDrag() {
+        throughCards = NSEvent.modifierFlags.contains(.option)
+        dragPanel?.routeShelfDrag(at: NSEvent.mouseLocation, files: carried, throughCards: throughCards)
+    }
+
     func draggingSession(_ session: NSDraggingSession, endedAt screenPoint: NSPoint, operation: NSDragOperation) {
+        modifierTimer?.invalidate()
+        modifierTimer = nil
+        dragPanel?.endShelfDrag()
+        dragPanel = nil
         carried = []
     }
 
