@@ -6,22 +6,34 @@ import UniformTypeIdentifiers
 @MainActor
 final class ShelfImageCopy {
     private var monitor: Any?
+    private var localMonitor: Any?
     private var pending: Task<Void, Never>?
     private var baseline: Int?
 
     func start(console: ConsoleModel) {
         stop()
-        monitor = NSEvent.addGlobalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self, weak console] event in
+        let events: NSEvent.EventTypeMask = [.flagsChanged, .keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown]
+        monitor = NSEvent.addGlobalMonitorForEvents(matching: events) { [weak self, weak console] event in
             MainActor.assumeIsolated {
                 guard let self, let console else { return }
                 self.receive(event, board: .general, console: console)
             }
         }
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: events) { [weak self] event in
+            if event.type != .flagsChanged { self?.cancelPending() }
+            return event
+        }
     }
 
     func stop() {
         if let monitor { NSEvent.removeMonitor(monitor) }
+        if let localMonitor { NSEvent.removeMonitor(localMonitor) }
         monitor = nil
+        localMonitor = nil
+        cancelPending()
+    }
+
+    private func cancelPending() {
         pending?.cancel()
         pending = nil
         baseline = nil
@@ -36,6 +48,7 @@ final class ShelfImageCopy {
             baseline = flags == [.command, .shift] ? board.changeCount : nil
             return
         }
+        guard event.type == .keyDown else { cancelPending(); return }
         guard !event.isARepeat else { return }
         // Во время рендера можно переключиться в другое приложение или нажать ⌘V.
         // Новое копирование или вырезание отменяет ожидание предыдущего изображения.
@@ -51,20 +64,29 @@ final class ShelfImageCopy {
         }
         pending = Task { [weak self, weak console] in
             let deadline = ContinuousClock.now + .seconds(10)
+            var intermediate: (count: Int, until: ContinuousClock.Instant)?
             while ContinuousClock.now < deadline {
                 guard !Task.isCancelled, let console, console.acceptsShelfFiles else { return }
                 let count = board.changeCount
                 if count != before, let types = board.types, !types.isEmpty {
+                    // Если пропустили целую запись между опросами, происхождение уже неизвестно.
+                    if intermediate == nil && count != before + 1 { return }
                     if self?.baseline == before { self?.baseline = count }
                     guard !types.contains(.init("org.nspasteboard.ConcealedType")),
                           !types.contains(.init("org.nspasteboard.TransientType")) else { return }
-                    // Форматы могут добавляться без нового changeCount.
-                    guard let data = Self.png(board, types: types), board.changeCount == count else {
-                        if types == [.string] || types.contains(.fileURL) { return }
-                        try? await Task.sleep(for: .milliseconds(100))
+                    if let intermediate, count != intermediate.count,
+                       ContinuousClock.now > intermediate.until || count != intermediate.count + 1 { return }
+                    guard types.contains(where: Self.supported.contains) else {
+                        // Текст с HTML/RTF тоже завершает копирование. Не ждём следующую картинку.
+                        guard !types.contains(where: Self.isFinishedContent) else { return }
+                        // Служебный формат может предшествовать PNG. Разрешаем только
+                        // одну быструю смену владельца либо дополнение той же записи.
+                        if let intermediate, count != intermediate.count { return }
+                        if intermediate == nil { intermediate = (count, .now + .milliseconds(500)) }
+                        try? await Task.sleep(for: .milliseconds(50))
                         continue
                     }
-                    guard !Task.isCancelled else { return }
+                    guard let data = Self.png(board, types: types), board.changeCount == count, !Task.isCancelled else { return }
                     let url = directory.appending(path: "\(UUID().uuidString).png")
                     do {
                         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
@@ -80,9 +102,15 @@ final class ShelfImageCopy {
         }
     }
 
+    private static let supported: [NSPasteboard.PasteboardType] = [.png, .tiff, .init(UTType.jpeg.identifier),
+        .init(UTType.heic.identifier), .init(UTType.webP.identifier), .init(UTType.gif.identifier)]
+
+    private nonisolated static func isFinishedContent(_ type: NSPasteboard.PasteboardType) -> Bool {
+        guard let kind = UTType(type.rawValue) else { return false }
+        return kind.conforms(to: .text) || kind.conforms(to: .url) || kind.conforms(to: .content)
+    }
+
     private static func png(_ board: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Data? {
-        let supported: [NSPasteboard.PasteboardType] = [.png, .tiff, .init(UTType.jpeg.identifier),
-            .init(UTType.heic.identifier), .init(UTType.webP.identifier), .init(UTType.gif.identifier)]
         for type in supported where types.contains(type) {
             guard let data = board.data(forType: type), let image = NSBitmapImageRep(data: data) else { continue }
             if type == .png && data.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]) { return data }
