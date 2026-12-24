@@ -1592,6 +1592,14 @@
     "code": ".frame(width: BubbleView.maxWidth, alignment: tailOnRight ? .trailing : .leading)"
   },
   {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": "Color.black.opacity(1.0 / 255)"
+  },
+  {
+    "file": "Sources/AgentPulse/Overlay/PillView.swift",
+    "code": ".frame(height: Self.clickArea(center: .zero, diameter: diameter).height)"
+  },
+  {
     "file": "Sources/AgentPulse/Settings/DictationSettings.swift",
     "code": "VStack(alignment: .leading, spacing: BoxTokens.Spacing.v4) {"
   },
@@ -1909,7 +1917,7 @@
   },
   {
     "file": "Sources/AgentPulse/Settings/SettingsView.swift",
-    "code": "card(\"Лимиты\", \"Недельный расход Codex\", icon: \"chart.pie\", tint: Color(nsColor: .systemGreen), isOn: settings.limits, toggle: { app.setLimitsEnabled($0) }) {"
+    "code": "card(\"Лимиты\", \"Остаток недельного лимита Codex\", icon: \"chart.pie\", tint: Color(nsColor: .systemGreen), isOn: settings.limits, toggle: { app.setLimitsEnabled($0) }) {"
   },
   {
     "file": "Sources/AgentPulse/Settings/SettingsView.swift",
@@ -1918,6 +1926,10 @@
   {
     "file": "Sources/AgentPulse/Settings/SettingsView.swift",
     "code": "Text(\"Снимки с паузой до минуты собираются в серию. До \\(ShelfModule.capacity) файлов без автоматического удаления\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+  },
+  {
+    "file": "Sources/AgentPulse/Settings/SettingsView.swift",
+    "code": ".font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
   },
   {
     "file": "Sources/AgentPulse/Settings/SettingsView.swift",
