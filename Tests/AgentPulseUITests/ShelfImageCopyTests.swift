@@ -3,6 +3,23 @@ import Testing
 @testable import AgentPulse
 
 @MainActor @Suite struct ShelfImageCopyTests {
+    @Test func backgroundConversionWritesPrivatePNG() async throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let bitmap = try #require(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 24, pixelsHigh: 16,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+            bytesPerRow: 0, bitsPerPixel: 0))
+        let tiff = try #require(bitmap.tiffRepresentation)
+        let output = await Task.detached { ShelfImageCopy.storeImage(tiff, in: directory) }.value
+        let url = try #require(output)
+        let data = try Data(contentsOf: url)
+        #expect(data.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]))
+        #expect(NSBitmapImageRep(data: data)?.pixelsWide == 24)
+        let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+        #expect((attrs[.posixPermissions] as? NSNumber)?.intValue == 0o600)
+        #expect(ShelfImageCopy.storeImage(Data(), in: directory) == nil)
+    }
+
     @Test func importsOnlyFreshShortcutImage() async throws {
         let board = NSPasteboard.withUniqueName()
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

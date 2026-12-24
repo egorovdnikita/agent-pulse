@@ -1,6 +1,7 @@
 import AgentPulseCore
 import AppKit
 import Carbon.HIToolbox
+import ImageIO
 import UniformTypeIdentifiers
 
 @MainActor
@@ -86,15 +87,25 @@ final class ShelfImageCopy {
                         try? await Task.sleep(for: .milliseconds(50))
                         continue
                     }
-                    guard let data = Self.png(board, types: types), board.changeCount == count, !Task.isCancelled else { return }
-                    let url = directory.appending(path: "\(UUID().uuidString).png")
-                    do {
-                        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true,
-                                                               attributes: [.posixPermissions: 0o700])
-                        guard FileManager.default.createFile(atPath: url.path, contents: data,
-                                                            attributes: [.posixPermissions: 0o600]) else { return }
+                    for type in Self.supported where types.contains(type) {
+                        guard board.changeCount == count, !Task.isCancelled else { return }
+                        guard let data = board.data(forType: type) else { continue }
+                        guard board.changeCount == count else { return }
+                        // AppKit остаётся на главном акторе. В фон передаём только байты.
+                        let worker = Task.detached(priority: .userInitiated) {
+                            Self.storeImage(data, in: directory)
+                        }
+                        let saved = await withTaskCancellationHandler {
+                            await worker.value
+                        } onCancel: { worker.cancel() }
+                        guard let url = saved else { continue }
+                        guard !Task.isCancelled, console.acceptsShelfFiles else {
+                            await Task.detached { try? FileManager.default.removeItem(at: url) }.value
+                            return
+                        }
                         console.dropOnShelf([url])
-                    } catch { return }
+                        return
+                    }
                     return
                 }
                 try? await Task.sleep(for: .milliseconds(50))
@@ -110,12 +121,29 @@ final class ShelfImageCopy {
         return kind.conforms(to: .text) || kind.conforms(to: .url) || kind.conforms(to: .content)
     }
 
-    private static func png(_ board: NSPasteboard, types: [NSPasteboard.PasteboardType]) -> Data? {
-        for type in supported where types.contains(type) {
-            guard let data = board.data(forType: type), let image = NSBitmapImageRep(data: data) else { continue }
-            if type == .png && data.starts(with: [137, 80, 78, 71, 13, 10, 26, 10]) { return data }
-            return image.representation(using: .png, properties: [:])
+    nonisolated static func storeImage(_ data: Data, in directory: URL) -> URL? {
+        guard !Task.isCancelled, let source = CGImageSourceCreateWithData(data as CFData, nil),
+              CGImageSourceGetStatus(source) == .statusComplete,
+              let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { return nil }
+        let png: Data
+        if CGImageSourceGetType(source) as String? == UTType.png.identifier {
+            png = data
+        } else {
+            let buffer = NSMutableData()
+            guard let output = CGImageDestinationCreateWithData(buffer, UTType.png.identifier as CFString, 1, nil) else { return nil }
+            CGImageDestinationAddImage(output, image, nil)
+            guard CGImageDestinationFinalize(output) else { return nil }
+            png = buffer as Data
         }
-        return nil
+        guard !Task.isCancelled else { return nil }
+        let url = directory.appending(path: "\(UUID().uuidString).png")
+        let manager = FileManager.default
+        do {
+            try manager.createDirectory(at: directory, withIntermediateDirectories: true,
+                                        attributes: [.posixPermissions: 0o700])
+            guard manager.createFile(atPath: url.path, contents: png,
+                                     attributes: [.posixPermissions: 0o600]) else { return nil }
+            return url
+        } catch { return nil }
     }
 }
