@@ -74,7 +74,10 @@ import Testing
             try send(.flagsChanged)
             try send(.keyDown)
             try send(.flagsChanged, [])
-            if switchApp { try send(.keyDown, [.command], key: 48) }
+            if switchApp {
+                try send(.keyDown, [.command], key: 48) // ⌘Tab
+                try send(.keyDown, [.command], key: 9)  // ⌘V
+            }
             board.clearContents()
             if !switchApp {
                 board.setData(Data([1]), forType: .init("com.example.rendering"))
@@ -122,5 +125,20 @@ import Testing
         board.setData(png, forType: .png)
         try await Task.sleep(for: .milliseconds(150))
         #expect(model.shelf.items.count == previous)
+        // macOS может забрать нажатие 3/4, оставив монитору только модификаторы.
+        for key in [UInt16(20), 21, nil] {
+            let before = model.shelf.items.count
+            try send(.flagsChanged)
+            try send(.keyDown)
+            try send(.flagsChanged, [])
+            let screenshot: NSEvent.ModifierFlags = [.command, .control, .shift]
+            try send(.flagsChanged, screenshot)
+            if let key { try send(.keyDown, screenshot, key: key) }
+            try send(.flagsChanged, [])
+            board.clearContents()
+            board.setData(png, forType: .png)
+            try await Task.sleep(for: .milliseconds(180))
+            #expect(model.shelf.items.count == before)
+        }
     }
 }

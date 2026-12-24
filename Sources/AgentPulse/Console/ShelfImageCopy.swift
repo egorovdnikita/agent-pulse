@@ -46,20 +46,27 @@ final class ShelfImageCopy {
                  directory: URL = PulsePaths.supportDirectory.appending(path: "Copied Images")) {
         let flags = event.modifierFlags.intersection([.command, .shift, .control, .option])
         if event.type == .flagsChanged {
+            // Системная команда снимка в буфер может не отдать приложению саму клавишу.
+            if flags.isSuperset(of: [.control, .command, .shift]) {
+                cancelPending()
+                return
+            }
             baseline = flags == [.command, .shift] ? board.changeCount : nil
             return
         }
         guard event.type == .keyDown else { cancelPending(); return }
         guard !event.isARepeat else { return }
-        // Во время рендера можно переключиться в другое приложение или нажать ⌘V.
-        // Новое копирование или вырезание отменяет ожидание предыдущего изображения.
-        guard flags.contains(.command), event.keyCode == kVK_ANSI_C || event.keyCode == kVK_ANSI_X else {
+        // Разрешаем переключение приложения и вставку. Другие команды могут
+        // записать в буфер изображение, не связанное с предыдущим ⇧⌘C.
+        if event.keyCode == kVK_Tab && (flags == .command || flags == [.command, .shift]) { return }
+        if event.keyCode == kVK_ANSI_V && flags == .command { return }
+        guard flags == [.command, .shift], event.keyCode == kVK_ANSI_C else {
+            if !flags.isDisjoint(with: [.command, .control, .option]) { cancelPending() }
             if flags == [.command, .shift] { baseline = board.changeCount }
             return
         }
         pending?.cancel()
-        guard flags == [.command, .shift], event.keyCode == kVK_ANSI_C,
-              let before = baseline, console.acceptsShelfFiles else {
+        guard let before = baseline, console.acceptsShelfFiles else {
             baseline = nil
             return
         }
