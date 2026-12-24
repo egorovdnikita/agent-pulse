@@ -31,6 +31,31 @@ import Testing
         #expect(NewsGist.make(title: "Как редизайнить продукт", description: "").isEmpty)
     }
 
+    @Test func qualificationsSurviveShorterConflictingSummary() {
+        let claim = "Figma отменила бесплатный тариф"
+        for prefix in ["Опровержение:", "[Слух]", "Фейк:", "По предварительным данным,", "Возможно,"] {
+            let title = "\(prefix) \(claim)"
+            for preferTitle in [true, false] {
+                #expect(NewsGist.make(title: title, description: claim, preferTitle: preferTitle) == title)
+            }
+        }
+        #expect(NewsGist.make(title: "Figma не будет менять тарифы", description: claim) == "Figma не будет менять тарифы")
+        #expect(NewsGist.make(title: "Figma не отменила бесплатный тариф", description: claim) == "Figma не отменила бесплатный тариф")
+        #expect(NewsGist.make(title: claim, description: "Компания опровергла слухи.").isEmpty)
+        let long = "Опровержение: \(claim) " + String(repeating: "слово ", count: 12)
+        #expect(NewsGist.make(title: long, description: claim).isEmpty)
+    }
+
+    @Test func cachedRumorWithoutQualificationIsDiscarded() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var desk = NewsDesk()
+        let claim = "Figma отменила бесплатный тариф"
+        desk.update([NewsItem(title: "Опровержение: \(claim)", link: "https://example.com", source: "S", date: now, gist: claim)])
+        try desk.save(to: file)
+        #expect(NewsDesk.load(from: file).items.isEmpty)
+    }
+
     @Test func dropsGrimQuizzesAndPromo() {
         func item(_ text: String) -> NewsItem { NewsItem(title: text, link: "https://x", source: "S", date: nil, gist: text) }
         #expect(!item("При обстреле пострадали трое человек").isTellable)

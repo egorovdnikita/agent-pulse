@@ -95,7 +95,13 @@ public enum NewsGist {
 
     /// При равной информативности для новостной ленты предпочитаем заголовок.
     public static func make(title: String, description: String, preferTitle: Bool = false) -> String {
-        let head = headline(title)
+        let original = clean(title)
+        // Уточнение может относиться ко всей публикации. Отдельная фраза
+        // из анонса без него способна передать прямо противоположный смысл.
+        if needsContext(original) { return intactHeadline(original) }
+        let summary = clean(description)
+        if hasQualification(summary) { return "" }
+        let head = headline(original)
         let keywords = stems(head)
         var best = ""
         var bestScore = Int.min
@@ -123,8 +129,24 @@ public enum NewsGist {
             if score > bestScore { bestScore = score; best = text }
         }
         for line in sentences(head).prefix(4) { consider(line, fromTitle: true) }
-        for line in sentences(clean(description)).prefix(12) { consider(line, fromTitle: false) }
+        for line in sentences(summary).prefix(12) { consider(line, fromTitle: false) }
         return best
+    }
+
+    private static let contextPattern = #"\b(?:опроверг\p{L}*|опровержени\p{L}*|фейк\p{L}*|фактчек\p{L}*|неправда|ложь|слух(?:и|ам|ов|ах)?|якобы|возможно|предположительно|неподтвержд[её]н\p{L}*|не\s+(?:подтверд\p{L}*|соответствует|будет|планиру\p{L}*)|по\s+(?:предварительным|неофициальным)\s+данным)\b"#
+
+    static func needsContext(_ text: String) -> Bool {
+        hasQualification(text) || text.range(of: #"\b(?:не|нет|нельзя|без)\b"#, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    private static func hasQualification(_ text: String) -> Bool {
+        text.range(of: contextPattern, options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    static func intactHeadline(_ text: String) -> String {
+        let full = text.trimmingCharacters(in: CharacterSet(charactersIn: ".! "))
+        guard !text.contains("..."), fits(full), !isWeak(full), sentences(full).count == 1 else { return "" }
+        return full
     }
 
     private static let results = ["выпустил", "запустил", "добавил", "открыл", "вышел", "вышла",
@@ -143,14 +165,13 @@ public enum NewsGist {
 
     /// Заголовок без газетных приёмов: «Котяков: МРОТ вырастет» → «МРОТ вырастет»; без «[Перевод]» и «(видео)».
     static func headline(_ title: String) -> String {
-        var value = clean(title)
-        value = value.replacingOccurrences(of: "^\\[[^\\]]+\\]\\s*", with: "", options: .regularExpression)
+        var value = title.replacingOccurrences(of: #"^\[Перевод\]\s*"#, with: "", options: [.regularExpression, .caseInsensitive])
         // После газетной рубрики обычно идёт само событие.
         if let slashes = value.range(of: " // ") { value = String(value[slashes.upperBound...]) }
         value = value.replacingOccurrences(of: "\\s*\\((видео|фото|опрос|обновлено)\\)", with: "", options: [.regularExpression, .caseInsensitive])
         // Цитата-заголовок: до двух слов с большой буквы и двоеточие — кто сказал, а не что случилось.
-        if let colon = value.range(of: ": "), words(String(value[..<colon.lowerBound])).count <= 2,
-           value.first?.isUppercase == true {
+        if let colon = value.range(of: ": "),
+           value[..<colon.lowerBound].range(of: #"^[А-ЯЁ][а-яё]+(?:ов|ев|ин|ова|ева|ина|ский|ская)$"#, options: .regularExpression) != nil {
             let rest = String(value[colon.upperBound...])
             if words(rest).count >= minWords { value = rest.prefix(1).uppercased() + rest.dropFirst() }
         }
@@ -171,7 +192,7 @@ public enum NewsGist {
 
     static func humanize(_ text: String) -> String {
         let text = text.replacingOccurrences(of: "\u{00A0}", with: " ")
-            .replacingOccurrences(of: "^\\[[^\\]]+\\]\\s*", with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"^\[Перевод\]\s*"#, with: "", options: [.regularExpression, .caseInsensitive])
             .replacingOccurrences(of: " ,", with: ",")
         var value = text.trimmingCharacters(in: CharacterSet(charactersIn: ".! "))
         for (formal, plain) in plainWords {
@@ -687,7 +708,9 @@ public struct NewsDesk: Sendable, Codable {
         guard let data = try? Data(contentsOf: url), var desk = try? JSONDecoder().decode(NewsDesk.self, from: data) else {
             return NewsDesk()
         }
-        desk.items.removeAll { !$0.isTellable }
+        desk.items.removeAll {
+            !$0.isTellable || (NewsGist.needsContext($0.title) && $0.gist != NewsGist.intactHeadline(NewsGist.clean($0.title)))
+        }
         return desk
     }
 
