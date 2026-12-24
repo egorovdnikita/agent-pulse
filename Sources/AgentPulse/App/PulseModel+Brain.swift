@@ -52,7 +52,7 @@ extension PulseModel {
         lastLine = decision.line
         if let behavior = decision.behavior { animator.enqueue(behavior) }
         if decision.special == .news {
-            tellNews(at: signal.ts, duration: decision.bubbleDuration, leadIn: decision.line)
+            tellNews(at: signal.ts, duration: decision.bubbleDuration)
         } else if let special = decision.special {
             onSpecial?(special, decision.line)
         } else if let line = decision.line {
@@ -206,7 +206,7 @@ extension PulseModel {
     }
 
     /// Director решил: пора рассказать новость. (Отладка: `--news-now` — сразу.)
-    func tellNews(at now: Date, duration: TimeInterval, leadIn: String? = nil, ignoringQuiet: Bool = false) {
+    func tellNews(at now: Date, duration: TimeInterval, ignoringQuiet: Bool = false) {
         guard ignoringQuiet || !quiet, let item = newsDesk.take(
             now: now, lastSource: currentNews?.source, lastTopic: currentNews?.topic, resting: Calendar.current.isDateInWeekend(now)
         ) else { return }
@@ -214,11 +214,8 @@ extension PulseModel {
         currentNewsAt = now
         lastReaction = Self.newsReaction
         lastLine = item.teaser
-        // Как человек: сначала «Смотри, что нашлось», потом суть своими словами.
-        // Заход утра или возвращения — только к дизайну; у остальных тем свой: «Из мира ИТ».
+        // Тема уже указана в шапке облачка.
         let category = BubbleCategory.news(item.topic)
-        let opener = item.topic == .design ? leadIn ?? item.topic.leadIns.randomElement() : item.topic.leadIns.randomElement()
-        scheduler.say(opener ?? "", duration: 1.6, category: category, now: now)
         scheduler.say(item.teaser, duration: duration, category: category, note: item.shortSource, now: now)
         saveNewsDesk()
         simulate(.newsFresh, value: Double(newsDesk.available(now: now).count))

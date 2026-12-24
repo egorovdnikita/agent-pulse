@@ -75,7 +75,7 @@ public struct NewsItem: Sendable, Equatable, Codable {
     }
 
     public var isTellable: Bool {
-        !gist.hasSuffix("…") && NewsGist.words(gist).count >= NewsGist.minWords && !NewsGist.isWeak(gist) && !NewsFeeds.isPromo(self) && !NewsFeeds.isGrim(self)
+        NewsGist.fits(gist) && !NewsGist.isWeak(gist) && !NewsFeeds.isPromo(self) && !NewsFeeds.isGrim(self)
     }
 }
 
@@ -85,39 +85,68 @@ public enum NewsVoice {
     public static var allLeadIns: [String] { NewsTopic.allCases.flatMap(\.leadIns) }
 }
 
-/// Суть новости из анонса — без внешних сервисов: пропускаем вступления («Привет, Хабр! Меня зовут…»),
-/// берём самое короткое законченное содержательное предложение; если все длинные — первую смысловую часть.
+/// Выбираем законченную мысль из источника, не склеивая факты из разных фраз.
 public enum NewsGist {
-    /// Новость — не реплика: суть почти никогда не влезает в 10 слов, 14 — три строки облачка.
-    public static let maxWords = 14
-    static let minWords = 4
-    /// Облачко 220 pt × 4 строки — около 120 знаков; суть держим в 90, чтобы читалась с одного взгляда.
-    public static let maxChars = 90
+    public static let maxWords = 11
+    static let minWords = 3
+    public static let maxChars = 76
 
     static let introMarkers = ["привет", "всем привет", "меня зовут", "на связи", "tl;dr", "hello", "добрый день", "в этой статье"]
 
-    /// `preferTitle` — у новостных лент и Telegram заголовок (первая строка) и есть суть по-человечески;
-    /// у статей заголовок часто кликбейт, и суть ищется в анонсе.
+    /// При равной информативности для новостной ленты предпочитаем заголовок.
     public static func make(title: String, description: String, preferTitle: Bool = false) -> String {
-        if preferTitle {
-            let head = headline(title)
-            // Длинный заголовок — его первая часть до двоеточия или тире, если она сама по себе мысль.
-            let parts = [head] + [": ", " — ", " – ", ". "].compactMap { separator in
-                head.range(of: separator).map { String(head[..<$0.lowerBound]) }
-            }
-            if let good = parts.first(where: { fits($0) && !isWeak($0) && !isIntro($0) && !$0.hasSuffix("?") }) {
-                return humanize(good)
-            }
+        let head = headline(title)
+        let keywords = stems(head)
+        var best = ""
+        var bestScore = Int.min
+        func consider(_ raw: String, fromTitle: Bool) {
+            let sentence = dropFiller(raw)
+            guard !isIntro(sentence), !sentence.contains("?"), !sentence.contains("…"),
+                  !sentence.contains("..."), sentence.count <= maxChars + 32 else { return }
+            let text = humanize(sentence)
+            guard fits(text), !isWeak(text) else { return }
+            let lower = text.lowercased()
+            let result = results.contains { lower.contains($0) }
+            let measure = lower.range(of: #"\d[\d., ]*\s*(%|₽|руб|раз|млн|млрд|секунд|минут|час)"#, options: .regularExpression) != nil
+            let action = lower.range(of: #"\b[а-яё]{2,}(?:ила|или|ило|ала|али|ало|ела|ели|ело|ил|ал|ел|ит|ат|ят|ют|ут|ет|ёт|лся|лась|лись|ется|ются|ится|ятся)\b"#, options: .regularExpression) != nil
+            let definition = text.range(of: " — ").map { words(String(text[$0.upperBound...])).count >= 2 } ?? false
+            guard result || action || definition || (measure && text.contains(": ")) else { return }
+            let overlap = stems(text).intersection(keywords).count
+            // Фраза из середины анонса должна называть предмет новости.
+            let namedProduct = text.range(of: #"\b[A-Z][a-zA-Z0-9]{2,}\b"#, options: .regularExpression) != nil
+            if !fromTitle && !keywords.isEmpty && overlap == 0 && !(result && (measure || namedProduct)) { return }
+            var score = result ? 5 : 0
+            if measure { score += 4 }
+            if !fromTitle && overlap > 0 { score += min(2, overlap) }
+            if fromTitle == preferTitle { score += 2 }
+            if words(text).count <= 8 { score += 1 }
+            if score > bestScore { bestScore = score; best = text }
         }
-        return humanize(pick(title: title, description: description))
+        for line in sentences(head).prefix(4) { consider(line, fromTitle: true) }
+        for line in sentences(clean(description)).prefix(12) { consider(line, fromTitle: false) }
+        return best
     }
+
+    private static let results = ["выпустил", "запустил", "добавил", "открыл", "вышел", "вышла",
+        "появил", "получил", "научил", "отменил", "обновил", "изменил", "заменил", "ввел", "ввёл",
+        "выяснил", "обнаружил", "нашли", "доказал", "снизил", "сократил", "вырос", "упал",
+        "ускорил", "увеличил", "подешевел", "подорожал", "быстрее", "медленнее", "доступен", "доступна"]
+
+    private static func stems(_ text: String) -> Set<Substring> {
+        Set(text.lowercased().split { !$0.isLetter }.filter { $0.count >= 4 }.map { $0.prefix(4) }).subtracting(commonStems)
+    }
+
+    private static let commonStems: Set<Substring> = [
+        "кото", "поче", "заче", "тако", "этот", "этом", "свой", "свои", "новы", "нова", "ново",
+        "стал", "было", "буде", "можн", "сего", "пока"
+    ]
 
     /// Заголовок без газетных приёмов: «Котяков: МРОТ вырастет» → «МРОТ вырастет»; без «[Перевод]» и «(видео)».
     static func headline(_ title: String) -> String {
         var value = clean(title)
         value = value.replacingOccurrences(of: "^\\[[^\\]]+\\]\\s*", with: "", options: .regularExpression)
-        // «Госзаказ учится на предписаниях // ФАС отчиталась…» — рубрика до «//».
-        if let slashes = value.range(of: " // ") { value = String(value[..<slashes.lowerBound]) }
+        // После газетной рубрики обычно идёт само событие.
+        if let slashes = value.range(of: " // ") { value = String(value[slashes.upperBound...]) }
         value = value.replacingOccurrences(of: "\\s*\\((видео|фото|опрос|обновлено)\\)", with: "", options: [.regularExpression, .caseInsensitive])
         // Цитата-заголовок: до двух слов с большой буквы и двоеточие — кто сказал, а не что случилось.
         if let colon = value.range(of: ": "), words(String(value[..<colon.lowerBound])).count <= 2,
@@ -132,47 +161,6 @@ public enum NewsGist {
         (minWords...maxWords).contains(words(text).count) && text.count <= maxChars
     }
 
-    static func pick(title: String, description: String) -> String {
-        let sentences = Self.sentences(clean(description)).filter { !isIntro($0) }.map(dropFiller)
-        // Рассказ от первого лица и придаточные — слабая суть; тогда заголовок, он часто сам и есть мысль.
-        let candidates = Array(sentences.prefix(3)).filter { !isWeak($0) }
-        if let fitting = candidates.first(where: fits) {
-            return fitting
-        }
-        if let first = candidates.first {
-            // Первая смысловая часть: до двоеточия или тире — если она сама по себе мысль. По запятой рвётся на обрывки.
-            for separator in [": ", " — ", " – ", " - "] {
-                if let range = first.range(of: separator) {
-                    let head = String(first[..<range.lowerBound])
-                    if fits(head), !isWeak(head) { return head }
-                }
-            }
-        }
-        if words(title).count <= maxWords, title.count <= maxChars { return title }
-        return clip(candidates.first ?? title)
-    }
-
-    /// Заголовок-вопрос — пересказом: «Как мы делали X» → «Тут рассказывают, как делали X».
-    static func retell(title: String) -> String {
-        let plain = title.trimmingCharacters(in: CharacterSet(charactersIn: "?!. "))
-        let lowered = plain.lowercased()
-        let frames: [(String, String)] = [
-            ("как мы ", "Тут рассказывают, как "), ("как я ", "Тут рассказывают, как "),
-            ("как ", "Тут разбирают, как "), ("почему ", "Тут объясняют, почему "),
-            ("зачем ", "Тут объясняют, зачем "), ("что такое ", "Тут объясняют, что такое "),
-        ]
-        for (prefix, frame) in frames where lowered.hasPrefix(prefix) {
-            let rest = plain.dropFirst(prefix.count)
-            // «Как сделать…», «Как мы делали…» — да; «Как тебе такое» — не разбор, а возглас.
-            if prefix == "как ", let verb = words(String(rest)).first?.lowercased(),
-               !["ть", "ться", "чь", "ти"].contains(where: { verb.hasSuffix($0) }) {
-                return plain
-            }
-            return frame + rest
-        }
-        return plain
-    }
-
     /// Канцелярит → разговорный: «является» → «это», «в настоящее время» → «сейчас». Без точки в конце — это реплика.
     static let plainWords: [(String, String)] = [
         ("в настоящее время", "сейчас"), ("на сегодняшний день", "сейчас"), ("представляет собой", "это"),
@@ -185,9 +173,7 @@ public enum NewsGist {
         let text = text.replacingOccurrences(of: "\u{00A0}", with: " ")
             .replacingOccurrences(of: "^\\[[^\\]]+\\]\\s*", with: "", options: .regularExpression)
             .replacingOccurrences(of: " ,", with: ",")
-        var value = retell(title: text)
-        if value.count > maxChars { value = text }
-        value = value.replacingOccurrences(of: "\\s*\\([^)]*\\)", with: "", options: .regularExpression)
+        var value = text.trimmingCharacters(in: CharacterSet(charactersIn: ".! "))
         for (formal, plain) in plainWords {
             value = value.replacingOccurrences(of: " \(formal) ", with: " \(plain) ")
         }
@@ -198,7 +184,10 @@ public enum NewsGist {
 
     static let weakStarts = ["когда ", "если ", "чтобы ", "хотя ", "пока ", "после того", "в этой ", "в сегодняшнем ", "сегодня ", "недавно ", "я ", "мы ", "хотелось", "хочется ",
         // Разговорные заходы и куски истории — не суть.
-        "ну ", "теперь ", "итак", "так ли", "представ", "давайте", "часть ", "в первой", "в прошлой", "в предыдущей",
+        "ну ", "итак", "так ли", "представ", "давайте", "часть ", "в первой", "в прошлой", "в предыдущей",
+        "сначала ", "заодно ", "меня ", "я,", "мы,", "хотел ", "хотела ", "в новом ", "в старом ", "всё ради ", "существует ", "так ", "настало время ", "в блоке ",
+        "всё это", "все это", "изначально ", "раньше ", "разбор ", "история о ", "вышла новая версия", "с чего ", "обзор ",
+        "как ", "почему ", "зачем ", "что ", "кто ", "где ", "сколько ", "какие ", "тут ", "всё началось", "все началось", "в материале", "разбираем", "рассказываем", "смотрите", "читайте",
         "решил", "«", "\"", "вот ", "и вот",
         // Ссылки на соседний текст: без него непонятно, о ком и о чём.
         "его ", "ее ", "её ", "их ", "им ", "это ", "этот ", "эта ", "эти ", "об этом", "такая ", "такой ", "такие ", "там ",
@@ -207,12 +196,22 @@ public enum NewsGist {
     ]
     /// Рассказ автора о себе и обещания «расскажу» — тоже не суть.
     static let personalWords = ["расскажу", "покажу", "разберу", "давайте", "моих", "мой ", "моя ", "моё ", "мне ", "мою ", "моей ", "моём ", "моем "]
-    static let fillers = ["Кажется, ", "Итак, ", "Короче, ", "Как известно, "]
+    static let fillers = ["Итак, ", "Короче, ", "Как известно, ", "Теперь ", "В итоге "]
+
+    private static let teasers = [
+        "написала о ", "написал о ", "рассказали о ", "рассказал о ", "рассказала о ", "стал известен",
+        "вы узнаете", "в этой статье", ": как ", ": почему ", ": зачем ", ": что ", " — как ", " — почему ",
+        " — зачем ", " — что ", " — всё", " — видеть,", "подробности в ", "по ссылке"
+    ]
 
     static func isWeak(_ sentence: String) -> Bool {
         let lowered = sentence.lowercased()
         if weakStarts.contains(where: { lowered.hasPrefix($0) }) { return true }
-        if lowered.first?.isNumber == true { return true }
+        if lowered.first?.isNumber == true || lowered.contains("…") || lowered.contains("...") || lowered.contains("?") { return true }
+        let tokens = lowered.split { !$0.isLetter }
+        if !references.isDisjoint(with: tokens) { return true }
+        if teasers.contains(where: lowered.contains) { return true }
+        if let last = words(lowered).last, ["и", "или", "с", "в", "на", "для", "из", "что", "как", "к", "по", "но"].contains(last) { return true }
         // Строчная буква в начале — кусок, вырванный из середины фразы.
         if sentence.first?.isLowercase == true { return true }
         // Оборванная мысль: «Вновь копаем в самое интересное:», «Поговорим про цвета,».
@@ -223,6 +222,11 @@ public enum NewsGist {
         return [" я ", " мы ", " меня ", " нас "].contains { head.contains($0) }
     }
 
+    private static let references: Set<Substring> = [
+        "него", "неё", "нее", "ним", "ними", "них", "ему", "ей", "они", "эти", "этим", "этого", "этом",
+        "этой", "эту", "таких", "нашего", "наши", "наш", "нам", "нами", "свой", "своём", "своем"
+    ]
+
     static func dropFiller(_ sentence: String) -> String {
         for filler in fillers where sentence.hasPrefix(filler) {
             let rest = sentence.dropFirst(filler.count)
@@ -232,7 +236,7 @@ public enum NewsGist {
     }
 
     static func clean(_ text: String) -> String {
-        var value = text.replacingOccurrences(of: "<br\\s*/?>", with: ". ", options: .regularExpression)
+        var value = text.replacingOccurrences(of: #"(?i)(?<![.!?…])(?:<br\s*/?>|</p>)+"#, with: ". ", options: .regularExpression)
         value = value.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
         // Telegram и новостные ленты: ссылки, хэштеги, упоминания, эмодзи, служебные хвосты.
         value = value.replacingOccurrences(of: "https?://\\S+", with: " ", options: .regularExpression)
@@ -424,7 +428,7 @@ public enum TelegramParser {
             let text = NewsGist.clean(raw)
             let firstLine = raw.components(separatedBy: "<br").first.map(NewsGist.clean) ?? text
             guard NewsGist.words(text).count >= NewsGist.minWords else { continue }
-            let title = NewsGist.words(firstLine).count >= 3 ? firstLine : NewsGist.clip(text)
+            let title = firstLine.isEmpty ? (NewsGist.sentences(text).first ?? text) : firstLine
             let rest = text.hasPrefix(firstLine) ? String(text.dropFirst(firstLine.count)) : text
             let date = capture(block, #"datetime="([^"]+)""#).flatMap(FeedParser.date)
             items.append(NewsItem(
@@ -680,9 +684,10 @@ public struct NewsDesk: Sendable, Codable {
     }
 
     public static func load(from url: URL = defaultURL) -> NewsDesk {
-        guard let data = try? Data(contentsOf: url), let desk = try? JSONDecoder().decode(NewsDesk.self, from: data) else {
+        guard let data = try? Data(contentsOf: url), var desk = try? JSONDecoder().decode(NewsDesk.self, from: data) else {
             return NewsDesk()
         }
+        desk.items.removeAll { !$0.isTellable }
         return desk
     }
 

@@ -82,12 +82,49 @@ import Testing
 }
 
 @Suite struct NewsGistTests {
+    @Test func prefersMeasuredResultOverSetupEvenLateInArticle() {
+        let text = NewsGist.make(
+            title: "Как мы изменили форму оплаты",
+            description: """
+            Форма оплаты появилась пять лет назад. Меня зовут Анна.
+            Мы обсудили варианты. Сначала проверили гипотезу.
+            Новая форма оплаты сократила число ошибок на 32%.
+            """
+        )
+        #expect(text == "Новая форма оплаты сократила число ошибок на 32%")
+    }
+
+    @Test func keepsSubjectAndQualificationInsteadOfShorteningAtDash() {
+        let text = NewsGist.make(
+            title: "У сервиса появилось важное обновление — самые интересные подробности расскажем в конце",
+            description: "В итоге Figma добавила экспорт в PDF (пока только в бете).",
+            preferTitle: true
+        )
+        #expect(text == "Figma добавила экспорт в PDF (пока только в бете)")
+        let specific = NewsGist.make(
+            title: "Что изменилось в Figma?",
+            description: "В итоге Figma добавила экспорт в PDF (пока только в бете).",
+            preferTitle: true
+        )
+        #expect(specific == "Figma добавила экспорт в PDF (пока только в бете)")
+    }
+
+    @Test func rejectsFragmentsAndUnrelatedNumbers() {
+        for fragment in ["В новом — 52", "Существует во множестве экземпляров", "Его выпустили в среду",
+                         "Редизайн сайта: как мы выбирали цвет", "Google запустил поиск для…", "Тут рассказывают, как сделать форму"] {
+            #expect(NewsGist.make(title: fragment, description: "", preferTitle: true).isEmpty)
+        }
+        let text = NewsGist.make(title: "Figma добавила экспорт в PDF",
+                                 description: "У компании работает 500 человек.", preferTitle: true)
+        #expect(text == "Figma добавила экспорт в PDF")
+    }
+
     @Test func skipsIntrosAndPersonalStories() {
         let gist = NewsGist.make(
             title: "Как мы готовили редизайн продукта с помощью исследований",
             description: "<p>Привет, Хабр! Меня зовут Илона, я продуктовый дизайнер. В Naumen я работаю больше года.</p>"
         )
-        #expect(gist == "Тут рассказывают, как готовили редизайн продукта с помощью исследований")
+        #expect(gist.isEmpty)
     }
 
     @Test func takesShortFactualSentence() {
@@ -100,7 +137,7 @@ import Testing
 
     @Test func dropsFillersAndReadMore() {
         let gist = NewsGist.make(title: "T", description: "Кажется, в финтехе формируется новый тренд на главные экраны. Читать далее")
-        #expect(gist == "В финтехе формируется новый тренд на главные экраны")
+        #expect(gist == "Кажется, в финтехе формируется новый тренд на главные экраны")
     }
 
     @Test func neverLongerThanLimit() {
@@ -120,7 +157,7 @@ import Testing
 
     @Test func speaksPlainlyAndFitsBubble() {
         #expect(NewsGist.humanize("Сервис в настоящее время показывает тренды.") == "Сервис сейчас показывает тренды")
-        #expect(NewsGist.retell(title: "Почему кнопки стали круглыми?") == "Тут объясняют, почему кнопки стали круглыми")
+        #expect(NewsGist.make(title: "Почему кнопки стали круглыми?", description: "").isEmpty)
         let long = "Очень длинное предложение о дизайне интерфейсов, где каждое слово растягивается до невероятной длины"
         #expect(NewsGist.make(title: "Коротко о кнопках в интерфейсе", description: long).count <= NewsGist.maxChars)
     }

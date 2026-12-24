@@ -16,7 +16,7 @@ import Testing
         let items = TelegramParser.parse(html, source: "UX Notes", topic: .design)
         #expect(items.count == 1)
         #expect(items[0].link == "https://t.me/uxnotes/101")
-        #expect(items[0].gist == "Кейт Каплан написала о подсказках в интерфейсе")
+        #expect(items[0].gist == "Подсказки работают, когда появляются вовремя")
         #expect(items[0].date != nil)
     }
 
@@ -24,12 +24,11 @@ import Testing
         #expect(NewsGist.make(title: "Котяков: МРОТ в России составит 28 935 рублей в 2027 году", description: "", preferTitle: true)
             == "МРОТ в России составит 28 935 рублей в 2027 году")
         #expect(NewsGist.make(title: "Госзаказ учится на предписаниях // ФАС отчиталась о закупках", description: "", preferTitle: true)
-            == "Госзаказ учится на предписаниях")
+            == "ФАС отчиталась о закупках")
         // Обрывок без контекста не годится — берётся заголовок.
         #expect(NewsGist.isWeak("Его назвали адской курицей"))
         #expect(NewsGist.isWeak("Вновь копаем в самое интересное:"))
-        #expect(NewsGist.retell(title: "Как тебе такое, Илон Маск") == "Как тебе такое, Илон Маск")
-        #expect(NewsGist.retell(title: "Как редизайнить продукт") == "Тут разбирают, как редизайнить продукт")
+        #expect(NewsGist.make(title: "Как редизайнить продукт", description: "").isEmpty)
     }
 
     @Test func dropsGrimQuizzesAndPromo() {
