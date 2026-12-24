@@ -6,6 +6,11 @@ public struct MascotTuning: Codable, Sendable, Equatable {
     // Геометрия
     public var diameter: Double = 48
 
+    // Отклик на клик поверх текущей позы.
+    public static let tapScale = 0.95
+    public static let tapCompress: TimeInterval = 0.08
+    public static let tapRelease: TimeInterval = 0.16
+
     // Моргание
     public var blinkClose: Double = 0.07
     public var blinkOpen: Double = 0.11

@@ -112,9 +112,17 @@ struct MascotControl: View {
     let tap: () -> Void
     let drag: () -> Void
     let endDrag: () -> Void
+    private let tapTrigger = State(initialValue: false)
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         MascotView(animator: animator, diameter: diameter, paused: paused, lowFrameRate: lowFrameRate)
+            .keyframeAnimator(initialValue: 1.0, trigger: tapTrigger.wrappedValue) { mascot, scale in
+                mascot.scaleEffect(scale)
+            } keyframes: { _ in
+                LinearKeyframe(MascotTuning.tapScale, duration: MascotTuning.tapCompress, timingCurve: .easeOut)
+                LinearKeyframe(1.0, duration: MascotTuning.tapRelease, timingCurve: .easeInOut)
+            }
             .overlay {
                 if console.showsBadge {
                     MascotBadge(model: console).offset(y: MascotBadge.offset(diameter))
@@ -126,7 +134,10 @@ struct MascotControl: View {
                     .frame(height: Self.clickArea(center: .zero, diameter: diameter).height)
             }
             .contentShape(Rectangle())
-            .onTapGesture(perform: tap)
+            .onTapGesture {
+                if !reduceMotion && !animator.reduceMotion { tapTrigger.wrappedValue.toggle() }
+                tap()
+            }
             .gesture(DragGesture(minimumDistance: 4)
                 .onChanged { _ in drag() }
                 .onEnded { _ in endDrag() })
