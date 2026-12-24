@@ -46,6 +46,33 @@ import Testing
         #expect(NewsGist.make(title: long, description: claim).isEmpty)
     }
 
+    @Test func refutationInSummaryOverridesNegativeHeadline() {
+        for title in ["Figma не будет поддерживать старые проекты", "Figma оставит пользователей без бесплатного тарифа"] {
+            for preferTitle in [true, false] {
+                let gist = NewsGist.make(title: title, description: "Компания опровергла эту информацию.", preferTitle: preferTitle)
+                #expect(gist.isEmpty)
+            }
+        }
+    }
+
+    @Test func oldNegativeHeadlinesWaitForFreshSummaryWithoutLosingPreferences() throws {
+        let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        var desk = NewsDesk()
+        let title = "Figma не будет поддерживать старые проекты"
+        let item = NewsItem(title: title, link: "https://example.com/1", source: "S", date: now, gist: title)
+        desk.record(.liked, for: item)
+        desk.update([item])
+        try desk.save(to: file)
+        #expect(NewsDesk.load(from: file).items.count == 1)
+        var legacy = try #require(JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any])
+        legacy.removeValue(forKey: "summariesChecked")
+        try JSONSerialization.data(withJSONObject: legacy).write(to: file)
+        let restored = NewsDesk.load(from: file)
+        #expect(restored.items.isEmpty)
+        #expect(restored.score(source: "S") == 1)
+    }
+
     @Test func cachedRumorWithoutQualificationIsDiscarded() throws {
         let file = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: file) }

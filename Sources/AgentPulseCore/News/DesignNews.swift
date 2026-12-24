@@ -98,9 +98,9 @@ public enum NewsGist {
         let original = clean(title)
         // Уточнение может относиться ко всей публикации. Отдельная фраза
         // из анонса без него способна передать прямо противоположный смысл.
-        if needsContext(original) { return intactHeadline(original) }
         let summary = clean(description)
         if hasQualification(summary) { return "" }
+        if needsContext(original) { return intactHeadline(original) }
         let head = headline(original)
         let keywords = stems(head)
         var best = ""
@@ -572,6 +572,8 @@ public struct NewsDesk: Sendable, Codable {
 
     public private(set) var seen: [String] = []
     public private(set) var items: [NewsItem] = []
+    // Старый кеш хранит заголовок без анонса: повторить проверку можно только после загрузки ленты.
+    private var summariesChecked: Bool?
     /// Вкус **[решение]**: что ты открываешь и что бесит — очки тем («topic:it») и источников («source:Хабр»).
     /// Опционально: старый `news.json` без вкуса читается как есть.
     private var tasteScores: [String: Double]?
@@ -626,6 +628,7 @@ public struct NewsDesk: Sendable, Codable {
 
     /// Одна статья из двух лент — одна новость; одна история из двух изданий («МРОТ вырастет…») — тоже.
     public mutating func update(_ fresh: [NewsItem]) {
+        summariesChecked = true
         var links: Set<String> = []
         var kept: [NewsItem] = []
         for item in fresh where links.insert(item.link).inserted {
@@ -708,8 +711,10 @@ public struct NewsDesk: Sendable, Codable {
         guard let data = try? Data(contentsOf: url), var desk = try? JSONDecoder().decode(NewsDesk.self, from: data) else {
             return NewsDesk()
         }
+        let checked = desk.summariesChecked == true
         desk.items.removeAll {
-            !$0.isTellable || (NewsGist.needsContext($0.title) && $0.gist != NewsGist.intactHeadline(NewsGist.clean($0.title)))
+            !$0.isTellable || (NewsGist.needsContext($0.title) &&
+                (!checked || $0.gist != NewsGist.intactHeadline(NewsGist.clean($0.title))))
         }
         return desk
     }
