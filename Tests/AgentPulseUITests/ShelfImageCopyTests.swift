@@ -68,7 +68,8 @@ import Testing
         #expect(board.changeCount == count)
         #expect(board.data(forType: .png) == png)
 
-        // Сначала приложение публикует свой формат, затем заканчивает рендер PNG.
+        // Приложение-источник заканчивает рендер независимо от раскладки окон Pulse.
+        // Задержка на общем MainActor в CI могла превратить 150 мс в несколько секунд.
         for switchApp in [false, true] {
             let previous = model.shelf.items.count
             try send(.flagsChanged)
@@ -81,10 +82,17 @@ import Testing
             board.clearContents()
             if !switchApp {
                 board.setData(Data([1]), forType: .init("com.example.rendering"))
-                try await Task.sleep(for: .milliseconds(150))
-                board.clearContents()
+                let name = board.name
+                let wrote = try await Task.detached(priority: .userInitiated) {
+                    try await Task.sleep(for: .milliseconds(150))
+                    let source = NSPasteboard(name: name)
+                    source.clearContents()
+                    return source.setData(png, forType: .png)
+                }.value
+                try #require(wrote)
+            } else {
+                board.setData(png, forType: .png)
             }
-            board.setData(png, forType: .png)
             for _ in 0..<20 where model.shelf.items.count == previous { try await Task.sleep(for: .milliseconds(50)) }
             #expect(model.shelf.items.count == previous + 1)
         }
@@ -139,6 +147,29 @@ import Testing
             board.setData(png, forType: .png)
             try await Task.sleep(for: .milliseconds(180))
             #expect(model.shelf.items.count == before)
+        }
+    }
+
+    @Test func lateReplacementIsIgnoredButSameEntryMayFinishRendering() async throws {
+        for replace in [true, false] {
+            let board = NSPasteboard.withUniqueName()
+            defer { board.releaseGlobally() }
+            let before = board.changeCount
+            board.clearContents()
+            board.setData(Data([1]), forType: .init("com.example.rendering"))
+            let name = board.name
+            let producer = Task.detached(priority: .userInitiated) {
+                try await Task.sleep(for: .milliseconds(650))
+                let source = NSPasteboard(name: name)
+                if replace { source.clearContents() }
+                else { source.addTypes([.png], owner: nil) }
+                return source.setData(Data([1]), forType: .png)
+            }
+            let observed = await ShelfImageCopy.waitForImage(on: name, after: before, until: .now + .seconds(3))
+            let wrote = try await producer.value
+            #expect(wrote)
+            #expect(board.changeCount == before + (replace ? 2 : 1))
+            #expect(observed == (replace ? nil : before + 1))
         }
     }
 }

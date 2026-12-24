@@ -70,57 +70,69 @@ final class ShelfImageCopy {
             baseline = nil
             return
         }
+        // Начинаем наблюдение сразу, даже если главный поток занят раскладкой веера.
+        let name = board.name
+        let deadline = ContinuousClock.now + .seconds(10)
+        let observer = Task.detached(priority: .userInitiated) {
+            await Self.waitForImage(on: name, after: before, until: deadline)
+        }
         pending = Task { [weak self, weak console] in
-            let deadline = ContinuousClock.now + .seconds(10)
-            var intermediate: (count: Int, until: ContinuousClock.Instant)?
-            while ContinuousClock.now < deadline {
-                guard !Task.isCancelled, let console, console.acceptsShelfFiles else { return }
-                let count = board.changeCount
-                if count != before, let types = board.types, !types.isEmpty {
-                    // Если пропустили целую запись между опросами, происхождение уже неизвестно.
-                    if intermediate == nil && count != before + 1 { return }
-                    if self?.baseline == before { self?.baseline = count }
-                    guard !types.contains(.init("org.nspasteboard.ConcealedType")),
-                          !types.contains(.init("org.nspasteboard.TransientType")) else { return }
-                    if let intermediate, count != intermediate.count,
-                       ContinuousClock.now > intermediate.until || count != intermediate.count + 1 { return }
-                    guard types.contains(where: Self.supported.contains) else {
-                        // Текст с HTML/RTF тоже завершает копирование. Не ждём следующую картинку.
-                        guard !types.contains(where: Self.isFinishedContent) else { return }
-                        // Служебный формат может предшествовать PNG. Разрешаем только
-                        // одну быструю смену владельца либо дополнение той же записи.
-                        if let intermediate, count != intermediate.count { return }
-                        if intermediate == nil { intermediate = (count, .now + .milliseconds(500)) }
-                        try? await Task.sleep(for: .milliseconds(50))
-                        continue
-                    }
-                    for type in Self.supported where types.contains(type) {
-                        guard board.changeCount == count, !Task.isCancelled else { return }
-                        guard let data = board.data(forType: type) else { continue }
-                        guard board.changeCount == count else { return }
-                        // AppKit остаётся на главном акторе. В фон передаём только байты.
-                        let worker = Task.detached(priority: .userInitiated) {
-                            Self.storeImage(data, in: directory)
-                        }
-                        let saved = await withTaskCancellationHandler {
-                            await worker.value
-                        } onCancel: { worker.cancel() }
-                        guard let url = saved else { continue }
-                        guard !Task.isCancelled, console.acceptsShelfFiles else {
-                            await Task.detached { try? FileManager.default.removeItem(at: url) }.value
-                            return
-                        }
-                        console.dropOnShelf([url])
-                        return
-                    }
+            let observed = await withTaskCancellationHandler {
+                await observer.value
+            } onCancel: { observer.cancel() }
+            guard !Task.isCancelled, let console, console.acceptsShelfFiles else { return }
+            if self?.baseline == before { self?.baseline = board.changeCount }
+            // Читаем байты только после обработки отмены и повторной проверки записи.
+            guard let count = observed, board.changeCount == count,
+                  let types = board.types, !Self.isPrivate(types) else { return }
+            for type in Self.supported where types.contains(type) {
+                guard board.changeCount == count, !Task.isCancelled else { return }
+                guard let data = board.data(forType: type) else { continue }
+                guard board.changeCount == count else { return }
+                let worker = Task.detached(priority: .userInitiated) {
+                    Self.storeImage(data, in: directory)
+                }
+                let saved = await withTaskCancellationHandler {
+                    await worker.value
+                } onCancel: { worker.cancel() }
+                guard let url = saved else { continue }
+                guard !Task.isCancelled, console.acceptsShelfFiles else {
+                    await Task.detached { try? FileManager.default.removeItem(at: url) }.value
                     return
                 }
-                try? await Task.sleep(for: .milliseconds(50))
+                console.dropOnShelf([url])
+                return
             }
         }
     }
 
-    private static let supported: [NSPasteboard.PasteboardType] = [.png, .tiff, .init(UTType.jpeg.identifier),
+    /// В фоне сверяем только номер и типы. Для новой записи действует прежний
+    /// предел 500 мс, а дополнить ту же запись можно до общего срока ожидания.
+    nonisolated static func waitForImage(on name: NSPasteboard.Name, after before: Int,
+                                         until deadline: ContinuousClock.Instant) async -> Int? {
+        let board = NSPasteboard(name: name)
+        var intermediateUntil: ContinuousClock.Instant?
+        while !Task.isCancelled && ContinuousClock.now < deadline {
+            let count = board.changeCount
+            if count != before, let types = board.types, !types.isEmpty {
+                guard board.changeCount == count, !isPrivate(types) else { return nil }
+                if count != before + 1 {
+                    guard count == before + 2, let intermediateUntil, .now <= intermediateUntil else { return nil }
+                }
+                if types.contains(where: supported.contains) { return count }
+                guard count == before + 1, !types.contains(where: isFinishedContent) else { return nil }
+                if intermediateUntil == nil { intermediateUntil = .now + .milliseconds(500) }
+            }
+            try? await Task.sleep(for: .milliseconds(25))
+        }
+        return nil
+    }
+
+    private nonisolated static func isPrivate(_ types: [NSPasteboard.PasteboardType]) -> Bool {
+        types.contains(.init("org.nspasteboard.ConcealedType")) || types.contains(.init("org.nspasteboard.TransientType"))
+    }
+
+    private nonisolated static let supported: [NSPasteboard.PasteboardType] = [.png, .tiff, .init(UTType.jpeg.identifier),
         .init(UTType.heic.identifier), .init(UTType.webP.identifier), .init(UTType.gif.identifier)]
 
     private nonisolated static func isFinishedContent(_ type: NSPasteboard.PasteboardType) -> Bool {
