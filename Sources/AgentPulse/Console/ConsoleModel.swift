@@ -245,7 +245,11 @@ final class ConsoleModel {
     @ObservationIgnored private var limitsURL: URL?
 
     func selectLimitsProfile(_ profile: CodexLimitsRefresh.Profile) {
-        limitsURL = promoMode ? nil : profile.cacheURL()
+        loadLimits(from: promoMode ? nil : profile.cacheURL())
+    }
+
+    func loadLimits(from url: URL?) {
+        limitsURL = url
         now = Date()
         limits = LimitsModule(book: limitsURL.map { LimitsBook.load(from: $0, now: now) } ?? LimitsBook())
         refresh(agentWaiting: false)
@@ -260,10 +264,20 @@ final class ConsoleModel {
     func ingest(_ snapshot: LimitSnapshot) {
         now = Date()
         apply(limits.ingest(snapshot, now: now))
-        if let limitsURL, snapshot.service == .codex, snapshot.windows.contains(where: { $0.kind == .week }) {
-            limits.book.save(to: limitsURL)
-        }
         refresh(agentWaiting: false)
+    }
+
+    func showDemoLimits(_ snapshot: LimitSnapshot) {
+        limitsURL = nil
+        limits = LimitsModule()
+        ingest(snapshot)
+    }
+
+    /// Только ответ app-server, принятый очередью выбранного профиля, обновляет кеш.
+    func ingestConfirmedLimits(_ snapshot: LimitSnapshot) {
+        guard snapshot.service == .codex, snapshot.windows.contains(where: { $0.kind == .week }) else { return }
+        ingest(snapshot)
+        if let limitsURL { limits.book.save(to: limitsURL) }
     }
 
     func markResting(_ service: LimitService) {

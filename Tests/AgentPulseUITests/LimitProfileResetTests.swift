@@ -4,6 +4,25 @@ import Testing
 @testable import AgentPulse
 
 @Suite @MainActor struct LimitProfileResetTests {
+    @Test func demoDoesNotReplaceConfirmedWeeklyBalance() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let model = ConsoleModel(promo: true)
+        model.loadLimits(from: url)
+        func snapshot(_ used: Double) -> LimitSnapshot {
+            .init(service: .codex, windows: [.init(kind: .week, usedPercent: used, resetsAt: nil)], at: Date())
+        }
+        model.ingestConfirmedLimits(snapshot(42))
+        let saved = try Data(contentsOf: url)
+        model.showDemoLimits(snapshot(96))
+        #expect(model.weeklyRing?.figure == "4%")
+        model.clearLimits(.codex)
+        #expect(try Data(contentsOf: url) == saved)
+        let next = ConsoleModel(promo: true)
+        next.loadLimits(from: url)
+        #expect(next.weeklyRing?.figure == "58%")
+    }
+
     @Test func selectingAnotherAccountClearsWeeklyUsageAndIgnoresLegacyWindows() {
         let model = ConsoleModel(promo: true)
         let now = Date()

@@ -325,7 +325,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             let critical = index + 1 < arguments.count && arguments[index + 1] == "critical"
             let now = Date()
             let reset = now.addingTimeInterval(4 * 86_400)
-            console.ingest(LimitSnapshot(service: .codex, windows: [
+            console.showDemoLimits(LimitSnapshot(service: .codex, windows: [
                 LimitWindow(kind: .week, usedPercent: critical ? 96 : 76, resetsAt: reset),
             ], at: now))
         }
@@ -606,6 +606,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     /// Лимиты Codex: раз в 5 мин и после его событий, но не чаще раза в минуту.
     private func refreshCodex(force: Bool) {
+        guard !CommandLine.arguments.contains("--limits-demo") else { return }
         let settings = model.config.console
         let profile = CodexLimitsRefresh.Profile(executable: settings.codexPath, home: settings.codexHome)
         if codexRefresh.select(profile) {
@@ -631,7 +632,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 // Применяем синхронно на главном акторе: переключение не вклинится между проверкой и записью.
                 let hasWeek = snapshot?.windows.contains { $0.kind == .week } == true
                 if hasWeek, let snapshot {
-                    self.model.console.ingest(snapshot)
+                    self.model.console.ingestConfirmedLimits(snapshot)
                 }
                 let problem = "Не удалось обновить: проверь вход в выбранный профиль Codex"
                 self.model.codexStatus = hasWeek ? "Работает" : problem
