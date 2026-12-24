@@ -166,23 +166,33 @@ import Testing
             if count == 11 { model.turnShelf(to: 1) }
             let visible = count == 11 ? 1 : count
             let layout = ShelfFan.layout(for: visible)
-            // Другие AppKit-тесты делят главный поток. Ждём фактической раскладки,
-            // а не таймера, который может сработать прямо на первом кадре пружины.
+            // SwiftUI может опубликовать конечную геометрию раньше обновления
+            // NSView. Проверяем также положение и доступность реальных целей AppKit.
             let order = model.visibleShelfCards.map(\.url)
             func atRest() -> Bool {
                 guard model.contentShown, model.shelfFrames.count == visible else { return false }
+                host.layoutSubtreeIfNeeded()
+                let views = cards(in: host)
+                guard views.count == visible, let parent = host.superview else { return false }
                 return zip(order, layout.centers).allSatisfy { file, point in
-                    guard let rect = model.shelfFrames[file] else { return false }
-                    return abs(rect.midX - point.x * model.fanScale) <= 1 &&
-                           abs(rect.midY - point.y * model.fanScale) <= 1 &&
-                           abs(rect.width - ShelfFan.tile.width * model.fanScale) <= 1
+                    guard let rect = model.shelfFrames[file],
+                          let tile = views.first(where: { $0.url == file }) else { return false }
+                    let x = point.x * model.fanScale, y = point.y * model.fanScale
+                    let expected = NSPoint(x: ConsoleLayout.overshoot + x, y: model.libraryHeight - y)
+                    let actual = tile.convert(tile.bounds, to: nil)
+                    return abs(rect.midX - x) <= 1 && abs(rect.midY - y) <= 1 &&
+                           abs(rect.width - ShelfFan.tile.width * model.fanScale) <= 1 &&
+                           abs(actual.midX - expected.x) <= 1 && abs(actual.midY - expected.y) <= 1 &&
+                           host.hitTest(parent.convert(expected, from: nil)) === tile
                 }
             }
+            var stable = 0
             for _ in 0..<120 {
                 try await Task.sleep(for: .milliseconds(25))
-                if atRest() { break }
+                stable = atRest() ? stable + 1 : 0
+                if stable == 2 { break }
             }
-            try #require(atRest())
+            try #require(stable == 2, "Карточки не готовы к перетаскиванию: элементов \(count), видно \(visible), масштаб \(model.fanScale)")
             let tiles = cards(in: host)
             try #require(tiles.count == visible)
             #expect(abs(panel.frame.width - model.panelSize.width) <= 1)
