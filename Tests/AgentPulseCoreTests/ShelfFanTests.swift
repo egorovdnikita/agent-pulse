@@ -107,6 +107,17 @@ import Testing
         #expect(last.visible == [9])
     }
 
+    @Test func longPreciseScrollKeepsMovingWithinColumn() {
+        var wheel = ShelfWheel()
+        func move(_ delta: Double) -> Int {
+            wheel.step(delta: delta, inverted: false, precise: true, began: false, time: 1, continuous: true)
+        }
+        #expect(move(-12) == 1)
+        #expect(move(-24) == 0)
+        #expect(move(-24) == 1)
+        #expect(move(12) == -1)
+    }
+
     @Test func wheelTowardUserMovesToOlderPages() {
         var wheel = ShelfWheel()
         for inverted in [false, true] {

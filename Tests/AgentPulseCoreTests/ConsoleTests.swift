@@ -308,6 +308,7 @@ private func snapshot(_ used: Double, at: Date = t0, service: LimitService = .cl
 
 @Suite struct ShelfModuleTests {
     @Test func capacityAndBatchDuplicates() {
+        #expect(ShelfModule.capacity == 50)
         var shelf = ShelfModule()
         let urls = (0...ShelfModule.capacity).map { URL(fileURLWithPath: "/tmp/file-\($0).pdf") }
         _ = shelf.add([urls[0], urls[0]] + urls)

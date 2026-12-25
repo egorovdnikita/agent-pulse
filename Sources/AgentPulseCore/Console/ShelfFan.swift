@@ -132,25 +132,31 @@ public struct ShelfScroll: Equatable, Sendable {
     }
 }
 
-/// Одна засечка колеса или один жест трекпада — один шаг.
+/// Колесо листает по одному шагу. Длинный жест с ⇧ продолжает двигать карточки.
 public struct ShelfWheel {
     private var distance = 0.0
+    private var lastDelta = 0.0
     private var last: TimeInterval = -.infinity
     private var handled = false
     public init() {}
 
-    public mutating func step(delta: Double, inverted: Bool, precise: Bool, began: Bool, time: TimeInterval) -> Int {
+    public mutating func step(delta: Double, inverted: Bool, precise: Bool, began: Bool, time: TimeInterval,
+                              continuous: Bool = false) -> Int {
         let dy = inverted ? -delta : delta
         guard dy != 0 else { return 0 }
         if !precise { return dy < 0 ? 1 : -1 }
-        if began || time - last > 0.25 || distance * dy < 0 {
+        if began || time - last > 0.25 || lastDelta * dy < 0 {
             distance = 0
             handled = false
         }
         last = time
+        lastDelta = dy
         distance += dy
-        guard !handled, abs(distance) >= 12 else { return 0 }
+        let threshold = handled ? 48.0 : 12.0
+        guard (!handled || continuous), abs(distance) >= threshold else { return 0 }
+        let direction = distance < 0 ? 1 : -1
+        distance += Double(direction) * threshold
         handled = true
-        return distance < 0 ? 1 : -1
+        return direction
     }
 }

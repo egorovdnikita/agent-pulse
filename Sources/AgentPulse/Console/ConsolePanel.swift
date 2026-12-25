@@ -318,10 +318,14 @@ final class ConsolePanel: NSPanel {
         if wheelColumn != column { wheel = ShelfWheel(); wheelColumn = column }
         // AppKit может перенести вертикальное колесо с ⇧ на горизонтальную ось.
         let delta = shift && abs(x) > abs(y) ? x : y
-        let step = wheel.step(delta: delta, inverted: inverted, precise: precise, began: began, time: time)
+        let step = wheel.step(delta: delta, inverted: inverted, precise: precise, began: began, time: time,
+                              continuous: shift)
         guard step != 0 else { return }
-        if let column { model.scrollShelf(column, by: step) }
-        else { model.turnShelf(to: model.shelfPage + step) }
+        let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        withAnimation(reduced ? nil : .smooth(duration: 0.22)) {
+            if let column { model.scrollShelf(column, by: step) }
+            else { model.turnShelf(to: model.shelfPage + step) }
+        }
     }
 
     /// Клавиши Библиотеки.

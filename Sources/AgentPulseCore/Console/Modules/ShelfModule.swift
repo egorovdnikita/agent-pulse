@@ -88,7 +88,7 @@ public struct ShelfModule: ConsoleModule {
     public let accent: UInt32 = 0x5E5CE6
     public private(set) var items: [ShelfItem] = []
 
-    public static let capacity = 500
+    public static let capacity = 50
     public static let seriesInterval: TimeInterval = 60
 
     public init() {}

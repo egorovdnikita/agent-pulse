@@ -50,7 +50,7 @@ import Testing
         #expect(model.shelfCards.first?.isDirectory == true)
         #expect(model.shelfOrder.first?.path == folder.path)
         try await Task.sleep(for: .milliseconds(150))
-        try #require(model.shelfPages == 50)
+        try #require(model.shelfPages == 5)
         let order = model.shelfOrder
         func wheel(_ index: Int, shift: Bool, x: CGFloat = 0, y: CGFloat = 0) {
             let center = model.fanLayout.centers[index]
@@ -62,6 +62,18 @@ import Testing
         model.clickShelf(order[0], flags: [])
         wheel(2, shift: true, x: -1)
         #expect(model.visibleShelfCards.map(\.url) == [1,2,3,4,5,10,6,7,8,9].map { order[$0] })
+        let from = model.fanLayout.centers[1].x * model.fanScale
+        let to = model.fanLayout.centers[0].x * model.fanScale
+        var positions: [CGFloat] = []
+        for _ in 0..<25 {
+            try await Task.sleep(for: .milliseconds(16))
+            if let frame = model.shelfFrames[order[1]] { positions.append(frame.midX) }
+        }
+        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+            #expect(positions.contains { $0 > from + 1 && $0 < to - 1 })
+        }
+        let end = try #require(positions.last)
+        #expect(abs(end - to) < 1)
         wheel(8, shift: true, y: -1)
         #expect(model.visibleShelfCards.map(\.url) == [1,2,3,4,5,10,7,8,9,11].map { order[$0] })
         #expect(model.shelfSelection.urls == [order[0]])
