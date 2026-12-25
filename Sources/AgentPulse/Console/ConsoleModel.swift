@@ -544,14 +544,19 @@ final class ConsoleModel {
         saveShelf()
     }
 
+    /// После прокрутки одной дуги соседние плитки могут быть далеко друг от друга в общем списке.
+    private var shelfSelectionOrder: [URL] {
+        shelfScroll == nil ? shelfOrder : visibleShelfCards.map(\.url)
+    }
+
     func clickShelf(_ url: URL, flags: NSEvent.ModifierFlags) {
         shelfTypeSearch.reset()
-        shelfSelection.click(url, order: shelfOrder, command: flags.contains(.command), shift: flags.contains(.shift))
+        shelfSelection.click(url, order: shelfSelectionOrder, command: flags.contains(.command), shift: flags.contains(.shift))
     }
 
     func moveShelfSelection(by step: Int, extending: Bool) {
         shelfTypeSearch.reset()
-        shelfSelection.move(by: step, order: shelfOrder, extending: extending)
+        shelfSelection.move(by: step, order: shelfSelectionOrder, extending: extending)
         revealFocus()
     }
 
