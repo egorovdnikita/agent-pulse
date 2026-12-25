@@ -83,6 +83,30 @@ import Testing
         }
     }
 
+    @Test func columnsShareOverflowAndKeepIndependentHistory() {
+        for column in [ShelfFan.Column.outer, .inner] {
+            var scroll = ShelfScroll(page: 0, count: 11)
+            scroll.move(column, by: -1)
+            #expect(scroll.visible == Array(0..<10))
+            scroll.move(column, by: 1)
+            let expected = column == .outer ? [1,2,3,4,5,10,6,7,8,9] : [0,1,2,3,4,5,7,8,9,10]
+            #expect(scroll.visible == expected)
+            scroll.move(column, by: 1)
+            #expect(scroll.visible == expected)
+            scroll.move(column, by: -1)
+            #expect(scroll.visible == Array(0..<10))
+        }
+        var scroll = ShelfScroll(page: 0, count: 500)
+        for i in 10..<500 {
+            scroll.move(i.isMultiple(of: 2) ? .outer : .inner, by: 1)
+            #expect(scroll.visible.contains(i))
+            #expect(Set(scroll.visible).count == 10)
+        }
+        var last = ShelfScroll(page: 1, count: 11)
+        last.move(.outer, by: -1)
+        #expect(last.visible == [9])
+    }
+
     @Test func wheelTowardUserMovesToOlderPages() {
         var wheel = ShelfWheel()
         for inverted in [false, true] {

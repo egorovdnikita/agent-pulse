@@ -44,6 +44,7 @@ final class ConsolePanel: NSPanel {
     private let shelfPreview = ShelfPreviewSource()
     private var shrinkTask: Task<Void, Never>?
     private var wheel = ShelfWheel()
+    private var wheelColumn: ShelfFan.Column?
     private var localMonitor: Any?
     private var outsideMonitor: Any?
     private var outsidePress: CGPoint?
@@ -296,13 +297,31 @@ final class ConsolePanel: NSPanel {
     override func sendEvent(_ event: NSEvent) {
         if event.type == .scrollWheel, model.expanded, model.shelfEnabled, model.shelfPages > 1 {
             guard event.momentumPhase.isEmpty else { return }
-            let step = wheel.step(delta: event.scrollingDeltaY, inverted: event.isDirectionInvertedFromDevice,
-                                  precise: event.hasPreciseScrollingDeltas, began: event.phase.contains(.began),
-                                  time: event.timestamp)
-            if step != 0 { model.turnShelf(to: model.shelfPage + step) }
+            scrollShelf(at: event.locationInWindow, shift: event.modifierFlags.contains(.shift),
+                        x: event.scrollingDeltaX, y: event.scrollingDeltaY, inverted: event.isDirectionInvertedFromDevice,
+                        precise: event.hasPreciseScrollingDeltas, began: event.phase.contains(.began), time: event.timestamp)
             return
         }
         super.sendEvent(event)
+    }
+
+    func scrollShelf(at location: CGPoint, shift: Bool, x: CGFloat, y: CGFloat, inverted: Bool,
+                     precise: Bool, began: Bool, time: TimeInterval) {
+        var column: ShelfFan.Column?
+        if shift {
+            guard model.fanScale > 0 else { return }
+            let point = CGPoint(x: (location.x - ConsoleLayout.overshoot) / model.fanScale,
+                                y: (model.libraryHeight - location.y) / model.fanScale)
+            column = model.fanLayout.column(at: point)
+            guard column != nil else { return }
+        }
+        if wheelColumn != column { wheel = ShelfWheel(); wheelColumn = column }
+        // AppKit может перенести вертикальное колесо с ⇧ на горизонтальную ось.
+        let delta = shift && abs(x) > abs(y) ? x : y
+        let step = wheel.step(delta: delta, inverted: inverted, precise: precise, began: began, time: time)
+        guard step != 0 else { return }
+        if let column { model.scrollShelf(column, by: step) }
+        else { model.turnShelf(to: model.shelfPage + step) }
     }
 
     /// Клавиши Библиотеки.

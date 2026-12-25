@@ -6,11 +6,27 @@ public enum ShelfFan {
     public static let tile = CGSize(width: 120, height: 104)
     public static let clearance = 44.0
     public static let pageSize = 10
+    public static let outerSize = 6
+    public enum Column: Sendable { case outer, inner }
 
     /// Плитки сохраняют натуральный размер. Радиусы подобраны по зазорам между рамками.
     public struct Layout: Sendable {
         public let size: CGSize
         public let centers: [CGPoint]
+        public func column(at point: CGPoint) -> Column? {
+            var closest: Column?
+            var distance = CGFloat.infinity
+            for (index, center) in centers.enumerated() {
+                let dx = abs(center.x - point.x), dy = abs(center.y - point.y)
+                guard dx <= tile.width / 2 + 16, dy <= tile.height / 2 + 16 else { continue }
+                let d = dx * dx + dy * dy
+                if d < distance {
+                    distance = d
+                    closest = index < outerSize ? .outer : .inner
+                }
+            }
+            return closest
+        }
         public var origin: CGPoint { CGPoint(x: size.width - 66, y: size.height - 8) }
         public var dockGap: CGFloat {
             switch centers.count {
@@ -45,7 +61,7 @@ public enum ShelfFan {
                            y: (size.height - 56 - r * sin(angle)).rounded())
         }
         let outer = angles.map { point(radius, $0) }
-        let inner = [90.0, 61, 28, 0].prefix(max(0, count - 6)).map { point(298, $0) }
+        let inner = [90.0, 61, 28, 0].prefix(max(0, count - outerSize)).map { point(298, $0) }
         return Layout(size: size, centers: outer + inner)
     }
 
@@ -76,7 +92,47 @@ public enum ShelfFan {
     }
 }
 
-/// Одна засечка колеса или один жест трекпада — одна десятка.
+/// У дуг своя история, а следующие карточки общие: даже 11-я доступна с обеих сторон.
+public struct ShelfScroll: Equatable, Sendable {
+    private var outer: [Int]
+    private var inner: [Int]
+    private var remaining: [Int]
+    private let width: Int
+    public var count: Int { outer.count + inner.count + remaining.count }
+
+    public init(page: Int, count: Int) {
+        let start = max(0, min(page * ShelfFan.pageSize, count))
+        let end = min(start + ShelfFan.pageSize, count)
+        width = end - start
+        if width <= ShelfFan.outerSize {
+            outer = Array(0..<end)
+            inner = []
+        } else {
+            outer = (0..<end).filter { $0 % ShelfFan.pageSize < ShelfFan.outerSize }
+            inner = (0..<end).filter { $0 % ShelfFan.pageSize >= ShelfFan.outerSize }
+        }
+        remaining = Array(end..<count)
+    }
+
+    public var visible: [Int] {
+        Array(outer.suffix(min(width, ShelfFan.outerSize))) + inner.suffix(max(0, width - ShelfFan.outerSize))
+    }
+
+    public mutating func move(_ column: ShelfFan.Column, by step: Int) {
+        let size = column == .outer ? min(width, ShelfFan.outerSize) : max(0, width - ShelfFan.outerSize)
+        guard size > 0 else { return }
+        var track = column == .outer ? outer : inner
+        if step > 0, let index = remaining.firstIndex(where: { $0 > (track.last ?? -1) }) {
+            track.append(remaining.remove(at: index))
+        } else if step < 0, track.count > size {
+            let index = track.removeLast()
+            remaining.insert(index, at: remaining.firstIndex(where: { $0 > index }) ?? remaining.endIndex)
+        }
+        if column == .outer { outer = track } else { inner = track }
+    }
+}
+
+/// Одна засечка колеса или один жест трекпада — один шаг.
 public struct ShelfWheel {
     private var distance = 0.0
     private var last: TimeInterval = -.infinity

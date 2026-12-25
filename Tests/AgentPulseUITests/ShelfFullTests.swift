@@ -51,6 +51,24 @@ import Testing
         #expect(model.shelfOrder.first?.path == folder.path)
         try await Task.sleep(for: .milliseconds(150))
         try #require(model.shelfPages == 50)
+        let order = model.shelfOrder
+        func wheel(_ index: Int, shift: Bool, x: CGFloat = 0, y: CGFloat = 0) {
+            let center = model.fanLayout.centers[index]
+            let location = CGPoint(x: ConsoleLayout.overshoot + center.x * model.fanScale,
+                                   y: model.libraryHeight - center.y * model.fanScale)
+            panel.scrollShelf(at: location, shift: shift, x: x, y: y, inverted: false,
+                              precise: false, began: false, time: 0)
+        }
+        model.clickShelf(order[0], flags: [])
+        wheel(2, shift: true, x: -1)
+        #expect(model.visibleShelfCards.map(\.url) == [1,2,3,4,5,10,6,7,8,9].map { order[$0] })
+        wheel(8, shift: true, y: -1)
+        #expect(model.visibleShelfCards.map(\.url) == [1,2,3,4,5,10,7,8,9,11].map { order[$0] })
+        #expect(model.shelfSelection.urls == [order[0]])
+        wheel(2, shift: true, x: 1)
+        #expect(model.visibleShelfCards.map(\.url) == [0,1,2,3,4,5,7,8,9,11].map { order[$0] })
+        wheel(8, shift: false, y: -1)
+        #expect(model.visibleShelfCards.map(\.url) == Array(order[10..<20]))
         var cards: [ShelfDragView] = []
         for page in Array(0..<model.shelfPages) + [0] {
             model.turnShelf(to: page)

@@ -48,6 +48,7 @@ final class ConsoleModel {
     }
     private var shelfIndex = ShelfIndex(ShelfModule())
     private(set) var shelfPage = 0
+    private var shelfScroll: ShelfScroll?
     var fanScale = 1.0
     private(set) var director = ConsoleDirector()
     private(set) var now = Date()
@@ -430,7 +431,9 @@ final class ConsoleModel {
     }
     var shelfPages: Int { max(1, (shelfCards.count + ShelfFan.pageSize - 1) / ShelfFan.pageSize) }
     var visibleShelfCards: [ShelfItem] {
-        Array(shelfCards.dropFirst(min(shelfPage, shelfPages - 1) * ShelfFan.pageSize).prefix(ShelfFan.pageSize))
+        let cards = shelfCards
+        if let shelfScroll, shelfScroll.count == cards.count { return shelfScroll.visible.map { cards[$0] } }
+        return Array(cards.dropFirst(min(shelfPage, shelfPages - 1) * ShelfFan.pageSize).prefix(ShelfFan.pageSize))
     }
 
     func stackMembers(_ url: URL) -> [URL] {
@@ -438,10 +441,20 @@ final class ConsoleModel {
         return [url]
     }
 
-    func turnShelf(to page: Int) {
+    func scrollShelf(_ column: ShelfFan.Column, by step: Int) {
+        var scroll = shelfScroll ?? ShelfScroll(page: shelfPage, count: shelfCards.count)
+        let before = scroll.visible
+        scroll.move(column, by: step)
+        guard before != scroll.visible else { return }
+        turnShelf(to: shelfPage, scroll: scroll)
+    }
+
+    func turnShelf(to page: Int, scroll: ShelfScroll? = nil) {
         let next = min(max(0, page), shelfPages - 1)
-        if next != shelfPage {
+        let scroll = scroll?.count == shelfCards.count ? scroll : nil
+        if next != shelfPage || shelfScroll != scroll {
             shelfPage = next
+            shelfScroll = scroll
             shelfHovered = nil
             shelfRubber = nil
             shelfFrames = [:]
@@ -452,17 +465,20 @@ final class ConsoleModel {
     }
 
     private func revealFocus() {
-        if let url = shelfSelection.focused, let index = shelfOrder.firstIndex(of: url) {
+        if let url = shelfSelection.focused, !visibleShelfCards.contains(where: { $0.url == url }),
+           let index = shelfOrder.firstIndex(of: url) {
             turnShelf(to: index / ShelfFan.pageSize)
         }
     }
 
     private var parentPage = 0
+    private var parentScroll: ShelfScroll?
     func showStack(_ id: UUID?) {
         let previous = activeStack
-        if id != nil { parentPage = shelfPage }
+        if id != nil { parentPage = shelfPage; parentScroll = shelfScroll }
         openedStack = id
-        turnShelf(to: previous != nil && id == nil ? parentPage : 0)
+        let returning = previous != nil && id == nil
+        turnShelf(to: returning ? parentPage : 0, scroll: returning ? parentScroll : nil)
         clearShelfSelection()
         shelfHovered = nil
     }
@@ -643,7 +659,7 @@ final class ConsoleModel {
 
     private func saveShelf() {
         if shelf.items.isEmpty { setExpanded(false) }
-        turnShelf(to: shelfPage)
+        turnShelf(to: shelfPage, scroll: shelfScroll)
         guard !promoMode else { return }
         try? shelf.save()
     }
