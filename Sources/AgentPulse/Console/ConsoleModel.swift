@@ -295,13 +295,20 @@ final class ConsoleModel {
         turnShelf(to: 0)
     }
 
-    func addToShelf(_ urls: [URL]) {
-        guard acceptsShelfFiles else { return }
+    func addToShelf(_ urls: [URL], automaticScreenshots: Bool = false) {
+        guard shelfEnabled, automaticScreenshots || acceptsShelfFiles else { return }
         now = Date()
         let previous = shelf.items
-        apply(shelf.add(urls))
-        guard shelf.items.count > previous.count else { return }
+        let changes = automaticScreenshots ? shelf.addScreenshots(urls) : shelf.add(urls)
+        guard !changes.isEmpty else { return }
+        apply(changes)
         shelfHistory.record(previous)
+        if automaticScreenshots {
+            let retained = Set(shelf.items.map(\.url))
+            discardShelfPreviews(for: previous.map(\.url).filter { !retained.contains($0) })
+            shelfRefreshedAt = .distantPast
+            if activeStack == nil { turnShelf(to: 0) }
+        }
         shelfSelection.keep(only: shelfOrder)
         saveShelf()
         onSound?(.shelf)

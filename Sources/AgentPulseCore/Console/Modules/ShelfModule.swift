@@ -81,7 +81,7 @@ public struct ShelfItem: Codable, Sendable, Equatable, Identifiable {
     }
 }
 
-/// Ограничение касается только новых ссылок. Срока жизни и вытеснения нет.
+/// Ручное добавление не вытесняет ссылки. Автосбор заменяет только незакреплённые снимки.
 public struct ShelfModule: ConsoleModule {
     public let id = ConsoleModuleID.shelf
     public let title = "Библиотека"
@@ -133,6 +133,27 @@ public struct ShelfModule: ConsoleModule {
             items.append(ShelfItem(url: url))
         }
         guard items.count > start else { return [] }
+        groupNewCaptures(startingAt: start)
+        return [.shelfChanged]
+    }
+
+    /// Наблюдатель передаёт снимки от старых к новым. Сначала проверяем всю пачку:
+    /// дубликат или исчезнувший файл не должен освободить место за счёт старой ссылки.
+    public mutating func addScreenshots(_ urls: [URL]) -> [ToolSignal] {
+        var seen = Set(items.map { $0.url.resolvingSymlinksInPath() })
+        let fresh = urls.filter {
+            ShelfFileState.isScreenshot($0) && seen.insert($0.resolvingSymlinksInPath()).inserted
+        }
+        guard !fresh.isEmpty else { return [] }
+        let candidates = items.indices.filter { !items[$0].isPinned && items[$0].isScreenshot }
+            .sorted { items[$0].addedAt < items[$1].addedAt }
+        let slots = Self.capacity - (items.count - candidates.count)
+        guard slots > 0 else { return [] }
+        let incoming = fresh.suffix(slots).map { ShelfItem(url: $0, screenshot: true) }
+        let excess = items.count + incoming.count - Self.capacity
+        if excess > 0 { remove(candidates.prefix(excess).map { items[$0].url }) }
+        let start = items.count
+        items.append(contentsOf: incoming)
         groupNewCaptures(startingAt: start)
         return [.shelfChanged]
     }

@@ -1925,7 +1925,7 @@
   },
   {
     "file": "Sources/AgentPulse/Settings/SettingsView.swift",
-    "code": "Text(\"Снимки с паузой до минуты собираются в серию. До \\(ShelfModule.capacity) файлов без автоматического удаления\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
+    "code": "Text(\"Снимки с паузой до минуты собираются в серию. При лимите в \\(ShelfModule.capacity) файлов новый снимок заменяет самый старый незакреплённый снимок в Библиотеке. Оригиналы остаются на диске.\").font(SettingsStyle.caption).foregroundStyle(SettingsStyle.muted)"
   },
   {
     "file": "Sources/AgentPulse/Settings/SettingsView.swift",

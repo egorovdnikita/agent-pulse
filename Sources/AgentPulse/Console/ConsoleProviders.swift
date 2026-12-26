@@ -29,6 +29,7 @@ enum ShelfThumbnails {
 @MainActor
 final class ScreenshotWatcher {
     private var source: DispatchSourceFileSystemObject?
+    private var generation = 0
     private var known: Set<URL> = []
 
     static var folder: URL {
@@ -44,9 +45,9 @@ final class ScreenshotWatcher {
         return files.filter(ShelfFileState.isScreenshot)
     }
 
-    func start(onNew: @escaping ([URL]) -> Void) {
+    func start(folder: URL = ScreenshotWatcher.folder, recoverAfter: Date? = nil, onNew: @escaping ([URL]) -> Void) {
         stop()
-        let folder = Self.folder
+        let generation = self.generation
         known = Set(screenshots(in: folder))
         let fd = open(folder.path, O_EVTONLY)
         guard fd >= 0 else { return }
@@ -56,7 +57,7 @@ final class ScreenshotWatcher {
                 // Система дописывает атрибут чуть позже файла.
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
                     MainActor.assumeIsolated {
-                        guard let self else { return }
+                        guard let self, self.generation == generation else { return }
                         let current = Set(self.screenshots(in: folder))
                         let fresh = current.subtracting(self.known)
                         self.known = current
@@ -68,6 +69,12 @@ final class ScreenshotWatcher {
         source.setCancelHandler { close(fd) }
         source.resume()
         self.source = source
+        if let recoverAfter {
+            let missed = known.filter {
+                ((try? $0.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? .distantPast) > recoverAfter
+            }
+            if !missed.isEmpty { onNew(Self.chronologicalOrder(missed)) }
+        }
     }
 
     static func chronologicalOrder(_ urls: Set<URL>) -> [URL] {
@@ -81,6 +88,7 @@ final class ScreenshotWatcher {
     }
 
     func stop() {
+        generation += 1
         source?.cancel()
         source = nil
     }

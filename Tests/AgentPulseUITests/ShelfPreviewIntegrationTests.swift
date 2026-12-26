@@ -5,6 +5,43 @@ import Testing
 @testable import AgentPulse
 
 @Suite @MainActor struct ShelfPreviewIntegrationTests {
+    @Test func watcherRecoversMissedShotThenRotatesAtCapacity() async throws {
+        _ = NSApplication.shared
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        func capture(_ name: String) throws -> URL {
+            let url = root.appending(path: name)
+            try Data().write(to: url)
+            var marker: UInt8 = 1
+            try #require(setxattr(url.path, "com.apple.metadata:kMDItemIsScreenCapture", &marker, 1, 0, 0) == 0)
+            return url
+        }
+        let old = try capture("old.png")
+        try FileManager.default.setAttributes([.creationDate: Date(timeIntervalSince1970: 1_700_000_000)], ofItemAtPath: old.path)
+        let missed = try capture("missed.png")
+        let model = ConsoleModel(promo: true)
+        model.addToShelf([old] + (1..<50).map { root.appending(path: "\($0).txt") })
+        model.clickShelf(old, flags: [])
+        let watcher = ScreenshotWatcher()
+        defer { watcher.stop() }
+        watcher.start(folder: root, recoverAfter: Date(timeIntervalSince1970: 1_700_000_100)) {
+            model.addToShelf($0, automaticScreenshots: true)
+        }
+        #expect(model.shelf.items.last?.verifiedURL()?.lastPathComponent == missed.lastPathComponent)
+        #expect(model.shelfSelection.isEmpty)
+        let newest = try capture("new.png")
+        for _ in 0..<60 where model.shelf.items.last?.name != newest.lastPathComponent {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        #expect(model.shelf.items.count == 50)
+        #expect(model.shelfOrder.first?.lastPathComponent == newest.lastPathComponent)
+        model.undoShelf()
+        #expect(model.shelfOrder.first?.lastPathComponent == missed.lastPathComponent)
+        model.redoShelf()
+        #expect(model.shelfOrder.first?.lastPathComponent == newest.lastPathComponent)
+    }
+
     @Test func seriesExportsTenOrEightIndependentFiles() throws {
         _ = NSApplication.shared
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)

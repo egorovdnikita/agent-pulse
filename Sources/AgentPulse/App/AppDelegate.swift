@@ -313,7 +313,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if CommandLine.arguments.contains("--menu-demo") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.showMenu() }
         }
-        startScreenshots()
+        startScreenshots(recoverOverflow: true)
         startCopiedImages()
         // Отладка: `--shelf-demo путь` — положить файл на полку, как бросок.
         if let index = CommandLine.arguments.firstIndex(of: "--shelf-demo"), index + 1 < CommandLine.arguments.count {
@@ -559,10 +559,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         startScreenshots()
     }
 
-    private func startScreenshots() {
+    private func startScreenshots(recoverOverflow: Bool = false) {
         screenshots.stop()
         guard model.config.console.shelf, model.config.console.shelfScreenshots else { return }
-        screenshots.start { [weak self] urls in self?.model.console.addToShelf(urls) }
+        var since: Date?
+        if recoverOverflow, model.console.shelf.items.count > ShelfModule.capacity {
+            since = try? ShelfModule.storageURL.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        }
+        screenshots.start(recoverAfter: since) { [weak self] urls in
+            self?.model.console.addToShelf(urls, automaticScreenshots: true)
+        }
     }
 
     func setConsoleHotKey(_ letter: String) {

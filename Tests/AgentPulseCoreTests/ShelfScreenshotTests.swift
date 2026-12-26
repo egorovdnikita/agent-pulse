@@ -33,7 +33,29 @@ import Testing
         #expect(shelf.items.suffix(3).allSatisfy { $0.stackID == nil })
     }
 
-    @Test func fullLibraryNeverEvictsOrTruncatesLegacyReferences() throws {
+    @Test func automaticBatchRestoresCapacityWithoutTouchingProtectedFiles() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let shots = try (0..<38).map { try screenshot(in: root, named: "\($0).png") }
+        let docs = (0..<23).map { root.appending(path: "\($0).pdf") }
+        var shelf = ShelfModule()
+        shelf.restore((docs + shots.prefix(35)).map(ShelfItem.init(url:)))
+        shelf.pin([shots[0]], value: true)
+        #expect(shelf.addScreenshots([shots[1], docs[0]]).isEmpty)
+        #expect(shelf.items.count == 58)
+        shelf.bringToFront([shots[1]])
+        _ = shelf.addScreenshots(Array(shots.suffix(3)) + [shots[37]])
+        #expect(shelf.items.count == 50)
+        #expect(Set(shelf.items.map(\.url)) == Set(docs + [shots[0]] + shots.dropFirst(12)))
+        #expect(shelf.items.last?.url == shots.last)
+        #expect(shots.allSatisfy { FileManager.default.fileExists(atPath: $0.path) })
+        shelf.pin(shots, value: true)
+        #expect(shelf.addScreenshots([shots[1]]).isEmpty)
+        #expect(shelf.items.count == 50)
+    }
+
+    @Test func manualAdditionNeverEvictsOrTruncatesLegacyReferences() throws {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
